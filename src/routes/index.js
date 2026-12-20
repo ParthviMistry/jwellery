@@ -30,7 +30,11 @@ import CityPage from "@/pages/masters/CityPage";
 import CustomerPage from "@/pages/users/CustomerPage";
 import AdminUserPage from "@/pages/users/AdminUserPage";
 import PurchaseMasterPage from "@/pages/transactions/PurchaseMasterPage";
+import PurchaseForm from "@/pages/transactions/PurchaseForm";
+import PurchaseDetail from "@/pages/transactions/PurchaseDetail";
 import PurchaseReturnMasterPage from "@/pages/transactions/PurchaseReturnMasterPage";
+import PurchaseReturnForm from "@/pages/transactions/PurchaseReturnForm";
+import PurchaseReturnDetail from "@/pages/transactions/PurchaseReturnDetail";
 import SalesMasterPage from "@/pages/transactions/SalesMasterPage";
 import SalesReturnMasterPage from "@/pages/transactions/SalesReturnMasterPage";
 import ReportsPage from "@/pages/reports/ReportsPage";
@@ -102,8 +106,28 @@ export const appRoutes = [
         element: createElement(PurchaseMasterPage),
       },
       {
+        path: "transactions/purchase-master/new",
+        element: createElement(PurchaseForm),
+      },
+      {
+        path: "transactions/purchase-master/:id/edit",
+        element: createElement(PurchaseForm),
+      },
+      {
+        path: "transactions/purchase-master/:id",
+        element: createElement(PurchaseDetail),
+      },
+      {
         path: "transactions/purchase-return-master",
         element: createElement(PurchaseReturnMasterPage),
+      },
+      {
+        path: "transactions/purchase-return-master/new",
+        element: createElement(PurchaseReturnForm),
+      },
+      {
+        path: "transactions/purchase-return-master/:id",
+        element: createElement(PurchaseReturnDetail),
       },
       {
         path: "transactions/sales-master",

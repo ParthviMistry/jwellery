@@ -1,8 +1,11 @@
-import { orders, revenueTrend, categorySales, inventoryAlerts } from "@/data/mockData";
+import { getProducts } from "@/services/purchases";
+import { orders, revenueTrend, categorySales } from "@/data/mockData";
 
-export function getDashboardMetrics() {
+export async function getDashboardMetrics() {
   const totalRevenue = revenueTrend.reduce((sum, month) => sum + month.revenue, 0);
   const totalOrders = revenueTrend.reduce((sum, month) => sum + month.orders, 0);
+  const products = await getProducts();
+  const inventoryAlerts = products.filter((product) => product.stockQuantity <= 5);
 
   return {
     totalRevenue,
@@ -23,6 +26,7 @@ export function getCategorySales() {
   return categorySales;
 }
 
-export function getInventoryAlerts() {
-  return inventoryAlerts;
+export async function getInventoryAlerts() {
+  const products = await getProducts();
+  return products.filter((product) => product.stockQuantity <= 5);
 }

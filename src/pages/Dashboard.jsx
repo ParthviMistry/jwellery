@@ -16,6 +16,7 @@ import {
   IndianRupee,
   ShoppingBag,
   Users,
+  Package,
   PackageX,
   ArrowRight,
 } from "lucide-react";
@@ -59,11 +60,13 @@ export default function Dashboard() {
     categorySales,
     inventoryAlerts,
     recentOrders,
+    error,
   } = useDashboard();
   const chartFillId = React.useId().replace(/:/g, "");
 
   return (
     <div className="space-y-3">
+      {error && <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Revenue (6mo)"
@@ -272,16 +275,16 @@ export default function Dashboard() {
           <CardContent className="p-4 space-y-3">
             {inventoryAlerts.map((p) => (
               <div key={p.id} className="flex items-center gap-3">
-                <img
-                  src={p.image}
-                  alt=""
-                  className="h-10 w-10 rounded-md object-cover"
-                />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted">
+                  <Package className="h-5 w-5 text-muted-foreground" />
+                </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{p.name}</p>
                   <p className="text-xs text-muted-foreground">{p.sku}</p>
                 </div>
-                <Badge variant={statusStyles[p.status]}>{p.stock} left</Badge>
+                <Badge variant={p.stockQuantity <= 0 ? "destructive" : "warning"}>
+                  {p.stockQuantity} left
+                </Badge>
               </div>
             ))}
             <Button variant="outline" size="sm" className="w-full" asChild>

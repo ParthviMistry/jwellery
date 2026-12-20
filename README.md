@@ -1,8 +1,8 @@
 # Regnor Jewellery Admin
 
-A React + Vite frontend for a white-label jewellery administration platform.
+A React + Vite frontend for a white-label jewellery administration platform. The sibling `../Regnor-Backend` project contains the ASP.NET Core API and PostgreSQL/EF Core data layer.
 
-The repository currently uses local mock data. A production ASP.NET backend, database, authentication, and authorization are not included in this workspace.
+The application is a mix of API-backed and mock-data modules. Purchases, purchase returns, the product catalog, and inventory use the backend API. Several other screens (including dashboard, orders, sales, customers, and some master-data pages) still use local mock data and are not fully backed by the API.
 
 ## Tech stack
 
@@ -45,23 +45,47 @@ The repository currently uses local mock data. A production ASP.NET backend, dat
     └── services/
 ```
 
-## Architecture
-
-The main frontend ownership model is:
+The backend is maintained alongside this frontend in `../Regnor-Backend`:
 
 ```text
-config/context
-      ↓
+Regnor-Backend/
+├── src/
+│   ├── Jewelry.API/
+│   ├── Jewelry.Application/
+│   ├── Jewelry.Domain/
+│   └── Jewelry.Infrastructure/
+└── docs/
+```
+
+## Architecture
+
+API-backed screens use the shared Axios client and feature service modules. Screens that have not yet been connected to the API continue to read local data:
+
+```text
 routes/navigation
       ↓
 pages
       ↓
 components/hooks/services
-      ↓
-mock data
+      ├── API client → ASP.NET Core API → EF Core → PostgreSQL
+      └── local mock data (for modules not yet API-backed)
 ```
 
 See `.ai/architecture/frontend.md` for detailed ownership rules.
+
+## Implemented API-backed modules
+
+| Module | Current implementation |
+|---|---|
+| Purchases | List, create/edit, detail, supplier and product selection, server-side totals, payment details, and stock receipt. New purchase numbers use `P-########` (eight digits, padded; grows to ten digits as needed). |
+| Purchase returns | List, create, detail, returnable-quantity validation, proportional allocation of original discounts/tax, and stock adjustment. Refunds are recorded only when already received; the API does not initiate a refund. |
+| Products | API-backed product list and create/edit form. Product records include SKU, name, category/catalog references, price, material, weight, image URLs, and active state. New products start at zero stock. |
+| Inventory | API-backed stock view. Stock is adjusted by purchase, purchase edit/cancellation, and return transactions; manual stock adjustment is not exposed here. |
+| Catalog API | Backend endpoints and persistence exist for catalog masters such as categories, subcategories, product types, styles, and brands. Not every related frontend master/detail screen is connected to those endpoints yet. |
+
+Product detail and other modules may still display mock data; check the individual page implementation before relying on it as persisted backend data. For purchase-specific assumptions and API routes, see `../Regnor-Backend/docs/purchasing.md`.
+
+The backend uses EF Core migrations. It currently applies pending migrations automatically when started in the Development environment. Review migration behavior and database configuration before running against any non-development database.
 
 ## White-label themes
 
@@ -134,6 +158,19 @@ npm install
 npm run dev
 ```
 
+### Run the backend locally
+
+Install the .NET 10 SDK and run PostgreSQL. Configure the `connStr` connection string for the `JewelryDbContext` in the backend configuration, then start the API from the repository root:
+
+```powershell
+cd ..\Regnor-Backend
+dotnet run --project .\src\Jewelry.API\Jewelry.API.csproj
+```
+
+The default HTTP launch profile listens on `http://localhost:5284`; Swagger is available at `http://localhost:5284/swagger` in Development. Leave the backend terminal open while using the frontend. The Vite proxy defaults to `http://localhost:5284`; override `VITE_API_PROXY_TARGET` if using another profile or port.
+
+Do not start a second API process on the same port. Stop the running process with Ctrl+C before rebuilding/restarting it.
+
 ## Build
 
 ```bash
@@ -146,7 +183,7 @@ npm run build
 npm run preview
 ```
 
-There is currently no automated test or lint script.
+The frontend package currently defines `dev`, `build`, and `preview` scripts; it does not define automated test or lint scripts. No automated test project is currently configured in the backend solution.
 
 ## Import alias
 
@@ -192,6 +229,10 @@ Recommended local-only environment files:
 .env.local
 .env.*.local
 ```
+
+## Security status
+
+The backend currently does not configure authentication or authorization middleware, and its API endpoints allow anonymous access. The frontend login screen does not secure API requests. Do not expose the backend to an untrusted network until authentication and role/permission checks are implemented and verified.
 
 ## Git workflow
 
