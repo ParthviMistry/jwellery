@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
+  Inbox,
   Pencil,
   Trash2,
 } from "lucide-react";
@@ -76,10 +77,10 @@ export default function DataTable({
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-panel">
       <div className="overflow-x-auto">
         <Table className="min-w-full">
-          <TableHeader className="bg-muted/50">
+          <TableHeader>
             <TableRow>
               <TableHead className="w-12">
                 <Checkbox
@@ -107,8 +108,9 @@ export default function DataTable({
               <TableRow>
                 <TableCell
                   colSpan={columns.length + 2}
-                  className="py-10 text-center text-muted-foreground"
+                  className="py-14 text-center text-muted-foreground"
                 >
+                  <Inbox className="mx-auto mb-3 h-8 w-8 opacity-40" />
                   No data available
                 </TableCell>
               </TableRow>
@@ -116,7 +118,6 @@ export default function DataTable({
               rows.map((row, rowIndex) => (
                 <TableRow
                   key={rowKeys[rowIndex]}
-                  className="hover:bg-muted/30"
                   data-state={
                     selectedKeys.has(rowKeys[rowIndex]) ? "selected" : undefined
                   }
@@ -133,13 +134,16 @@ export default function DataTable({
                   {columns.map((column) => (
                     <TableCell
                       key={column.id}
-                      className={column.cellClassName || ""}
+                      className={
+                        column.cellClassName ||
+                        (column.id === "id" ? "whitespace-nowrap" : "")
+                      }
                     >
                       {column.render ? column.render(row) : row[column.id]}
                     </TableCell>
                   ))}
                   <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
+                    <div className="flex justify-end gap-1 text-muted-foreground">
                       {onActivate && !row.isActive && (
                         <Button
                           variant="ghost"
@@ -175,6 +179,7 @@ export default function DataTable({
                         <Button
                           variant="ghost"
                           size="icon-sm"
+                          className="hover:bg-destructive/10 hover:text-destructive"
                           onClick={() => onDelete(row)}
                           aria-label="Delete row"
                         >
@@ -190,7 +195,7 @@ export default function DataTable({
         </Table>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-border bg-muted/20 px-4 py-3">
+      <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
         <p className="text-sm text-muted-foreground">
           Page {page} of {totalPages}
           {selectedCount > 0 && ` · ${selectedCount} selected`}

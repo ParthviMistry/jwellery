@@ -12,7 +12,7 @@ const DialogOverlay = React.forwardRef(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-black/40",
+      "fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm",
       "data-[state=open]:animate-in",
       "data-[state=closed]:animate-out",
       "data-[state=closed]:fade-out-0",
@@ -35,8 +35,8 @@ const DialogContent = React.forwardRef(
           "fixed left-[50%] top-[50%] z-50",
           "grid w-[calc(100%-2rem)] max-w-lg",
           "-translate-x-1/2 -translate-y-1/2",
-          "gap-4 rounded-lg border border-border",
-          "bg-card p-6 shadow-panel",
+          "gap-4 rounded-2xl border border-border",
+          "bg-card p-6 shadow-overlay",
           "max-h-[90vh] overflow-y-auto",
           "scrollbar-thin",
           "data-[state=open]:animate-in",
@@ -95,7 +95,7 @@ DialogFooter.displayName = "DialogFooter";
 const DialogTitle = React.forwardRef(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("font-display text-lg font-semibold leading-none", className)}
+    className={cn("text-lg font-semibold leading-tight tracking-tight", className)}
     {...props}
   />
 ));

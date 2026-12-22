@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Plus, Copy } from "lucide-react";
+import PageHeader from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -74,11 +75,11 @@ export default function Coupons() {
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">
-          {coupons.length} coupons
-        </p>
+    <div className="space-y-4">
+      <PageHeader
+        title="Coupons"
+        subtitle={`${coupons.length} coupons`}
+        action={
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button variant="gold">
@@ -172,7 +173,8 @@ export default function Coupons() {
             </form>
           </DialogContent>
         </Dialog>
-      </div>
+        }
+      />
 
       <Card>
         <CardContent className="p-0">

@@ -3,32 +3,43 @@ import { ChevronDown } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { navigation } from "@/config/navigation";
+import { useClientTheme } from "@/context/ClientThemeContext";
+
+const itemBase =
+  "relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold";
+const itemIdle = "text-white/65 hover:bg-white/5 hover:text-white";
+const itemActive = "bg-white/10 text-white";
 
 function NavItem({ item, onNavigate, isOpen, onToggle }) {
+  const { pathname } = useLocation();
+
   if (item.children) {
+    const hasActiveChild = item.children.some((child) => pathname === child.to);
+
     return (
-      <div className="space-y-1">
+      <div>
         <button
           type="button"
           onClick={() => onToggle(item.label)}
-          className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-semibold uppercase tracking-[0.14em] text-white/45 transition-colors hover:bg-white/5 hover:text-white"
+          aria-expanded={isOpen}
+          className={cn(itemBase, itemIdle, hasActiveChild && "text-white")}
         >
-          {item.icon && <item.icon className="h-3.5 w-3.5 text-white/50" />}
+          {item.icon && <item.icon className={cn("h-[18px] w-[18px] shrink-0", hasActiveChild ? "text-gold" : "text-white/45")} />}
 
           <span className="flex-1">{item.label}</span>
 
           <ChevronDown
             className={cn(
               "h-3.5 w-3.5 text-white/50 transition-transform duration-300",
-              isOpen && "rotate-90",
+              isOpen && "rotate-180",
             )}
           />
         </button>
 
         <div
           className={cn(
-            "ml-2 overflow-hidden border-l border-white/10 pl-2 transition-all duration-300 ease-out",
-            isOpen ? "max-h-80 opacity-100" : "max-h-0 opacity-0",
+            "ml-[21px] overflow-hidden border-l border-white/10 pl-3 transition-all duration-300 ease-out",
+            isOpen ? "max-h-80 opacity-100" : "invisible max-h-0 opacity-0",
           )}
         >
           <div className="space-y-1 pt-1">
@@ -40,10 +51,8 @@ function NavItem({ item, onNavigate, isOpen, onToggle }) {
                 onClick={onNavigate}
                 className={({ isActive }) =>
                   cn(
-                    "flex items-center rounded-md px-2.5 py-2 text-sm transition-colors",
-                    isActive
-                      ? "bg-white/10 text-white"
-                      : "text-white/60 hover:bg-white/5 hover:text-white",
+                    "flex items-center rounded-lg px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold",
+                    isActive ? "bg-white/10 font-medium text-white" : itemIdle,
                   )
                 }
               >
@@ -63,24 +72,18 @@ function NavItem({ item, onNavigate, isOpen, onToggle }) {
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
-          "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-          isActive
-            ? "bg-white/10 text-white"
-            : "text-white/60 hover:bg-white/5 hover:text-white",
+          itemBase,
+          isActive ? itemActive : itemIdle,
         )
       }
     >
       {({ isActive }) => (
         <>
           <item.icon
-            className={cn("h-4 w-4", isActive ? "text-white" : "text-white/40")}
+            className={cn("h-[18px] w-[18px] shrink-0", isActive ? "text-gold" : "text-white/45")}
           />
 
           <span>{item.label}</span>
-
-          {isActive && (
-            <span className="ml-auto h-1.5 w-1.5 rounded-full bg-gold" />
-          )}
         </>
       )}
     </NavLink>
@@ -89,6 +92,7 @@ function NavItem({ item, onNavigate, isOpen, onToggle }) {
 
 export function SidebarContent({ onNavigate }) {
   const { pathname } = useLocation();
+  const { selectedTheme } = useClientTheme();
   const [expandedGroups, setExpandedGroups] = useState(() =>
     Object.fromEntries(
       navigation
@@ -121,20 +125,19 @@ export function SidebarContent({ onNavigate }) {
       {/* =========================
           BRAND / LOGO HEADER
       ========================== */}
-      <div className="flex h-20 shrink-0 items-center px-3">
-        <div className="w-full">
-          <img
-            src="/regnor-wordmark.svg"
-            alt="Regnor Jewellery"
-            className="h-9 w-auto max-w-[180px] object-contain"
-          />
-        </div>
+      <div className="flex h-20 shrink-0 flex-col justify-center px-6">
+        <span className="font-display text-2xl font-semibold leading-none text-gold">
+          {selectedTheme.logoText}
+        </span>
+        <span className="mt-1.5 text-xs text-white/50">
+          {selectedTheme.logoSubtitle}
+        </span>
       </div>
 
       {/* =========================
           NAVIGATION
       ========================== */}
-      <nav className="flex-1 space-y-2 overflow-y-auto overflow-x-hidden px-3 pb-4 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/15 hover:[&::-webkit-scrollbar-thumb]:bg-white/25">
+      <nav className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-3 pb-4 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/15 hover:[&::-webkit-scrollbar-thumb]:bg-white/25">
         {navigation.map((item) => (
           <NavItem
             key={item.to || item.label}

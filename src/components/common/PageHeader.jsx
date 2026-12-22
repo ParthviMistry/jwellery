@@ -5,12 +5,12 @@ export default function PageHeader({ title, subtitle, action, className }) {
   return (
     <div
       className={cn(
-        "mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between",
+        "mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between",
         className,
       )}
     >
       <div>
-        <h1 className="font-display text-lg font-semibold tracking-tight text-foreground">
+        <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-[28px] sm:leading-9 text-foreground">
           {title}
         </h1>
         {subtitle && (

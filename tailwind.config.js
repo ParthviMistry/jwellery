@@ -7,8 +7,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ["'Playfair Display'", "serif"],
-        sans: ["'Inter'", "sans-serif"],
+        display: ["var(--font-display)"],
+        sans: ["var(--font-sans)"],
         mono: ["'IBM Plex Mono'", "monospace"],
       },
       colors: {
@@ -88,7 +88,8 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       boxShadow: {
-        facet: "var(--brand-shadow)",
+        facet: "0 1px 2px rgba(14, 31, 54, 0.12)",
+        overlay: "0 24px 60px -12px rgba(14, 31, 54, 0.28)",
         panel: "var(--brand-shadow)",
       },
       keyframes: {

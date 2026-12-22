@@ -1,5 +1,6 @@
 import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import PageHeader from "@/components/common/PageHeader";
 import { Badge } from "@/components/ui/badge";
 
 const metrics = [
@@ -12,13 +13,11 @@ const metrics = [
 export default function ReportsPage() {
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Reports</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Business performance snapshot across transactions and inventory.</p>
-        </div>
-        <Badge variant="outline">Updated today</Badge>
-      </div>
+      <PageHeader
+        title="Reports"
+        subtitle="Business performance snapshot across transactions and inventory."
+        action={<Badge variant="outline">Updated today</Badge>}
+      />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {metrics.map((metric) => (
@@ -29,7 +28,7 @@ export default function ReportsPage() {
             <CardContent>
               <div className="flex items-end justify-between">
                 <p className="text-2xl font-semibold">{metric.value}</p>
-                <span className="text-sm font-medium text-emerald-600">{metric.change}</span>
+                <span className="text-sm font-medium text-success">{metric.change}</span>
               </div>
             </CardContent>
           </Card>
@@ -42,15 +41,15 @@ export default function ReportsPage() {
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-lg border border-border bg-muted/20 p-4">
+            <div className="rounded-lg border border-border bg-muted/50 p-4">
               <p className="text-sm text-muted-foreground">Outstanding Invoices</p>
               <p className="mt-2 text-2xl font-semibold">24</p>
             </div>
-            <div className="rounded-lg border border-border bg-muted/20 p-4">
+            <div className="rounded-lg border border-border bg-muted/50 p-4">
               <p className="text-sm text-muted-foreground">Inventory Turnover</p>
               <p className="mt-2 text-2xl font-semibold">3.7x</p>
             </div>
-            <div className="rounded-lg border border-border bg-muted/20 p-4">
+            <div className="rounded-lg border border-border bg-muted/50 p-4">
               <p className="text-sm text-muted-foreground">Pending Approvals</p>
               <p className="mt-2 text-2xl font-semibold">11</p>
             </div>

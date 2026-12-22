@@ -1,12 +1,39 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
+import { useClientTheme } from "@/context/ClientThemeContext";
+
+// Line drawing of a brilliant-cut stone seen from above.
+function StoneFacets({ className }) {
+  const point = (radius, step) => {
+    const angle = (step * Math.PI) / 8;
+    return [200 + radius * Math.cos(angle), 200 + radius * Math.sin(angle)];
+  };
+  const path = (points) => `M${points.map((p) => p.map((n) => n.toFixed(1)).join(" ")).join("L")}Z`;
+  const steps = Array.from({ length: 8 }, (_, index) => index * 2);
+
+  return (
+    <svg viewBox="0 0 400 400" fill="none" stroke="currentColor" aria-hidden="true" className={className}>
+      <circle cx="200" cy="200" r="190" />
+      <path d={path(steps.map((step) => point(90, step + 1)))} />
+      {steps.map((step) => (
+        <React.Fragment key={step}>
+          <path d={path([point(90, step - 1), point(135, step), point(90, step + 1)])} />
+          <path d={path([point(135, step), point(190, step + 1), point(90, step + 1)])} />
+          <path d={path([point(135, step), point(190, step), point(190, step + 1)])} />
+          <path d={path([point(135, step), point(190, step - 1), point(190, step)])} />
+        </React.Fragment>
+      ))}
+    </svg>
+  );
+}
 
 export default function Login() {
   const navigate = useNavigate();
+  const { selectedTheme } = useClientTheme();
   const [email, setEmail] = useState("parthvi@gmail.com");
   const [password, setPassword] = useState("");
 
@@ -16,76 +43,74 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-ink px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 flex flex-col items-center text-center">
-          <div className="flex h-20 w-full items-center justify-center rounded-md bg-white/0">
-            <img
-              src="/Regnor.jpg"
-              alt="Regnor"
-              className="h-16 w-auto object-contain"
-            />
-          </div>
-          <h1 className="mt-4 font-display text-2xl font-semibold text-white">
-            Regnor Admin
-          </h1>
-          <p className="mt-1 text-sm text-white/50">
-            Sign in to manage your jewellery operations
+    <div className="grid min-h-screen bg-card lg:grid-cols-2">
+      <div className="relative flex flex-col justify-between overflow-hidden bg-ink px-6 py-8 text-white sm:px-12 lg:p-14">
+        <StoneFacets className="pointer-events-none absolute -right-24 top-1/2 w-72 -translate-y-1/2 text-gold/40 lg:-right-32 lg:top-[45%] lg:w-[540px]" />
+        <div className="relative">
+          <p className="font-display text-3xl font-semibold leading-none text-gold">
+            {selectedTheme.logoText}
+          </p>
+          <p className="mt-2 text-sm text-white/60">{selectedTheme.logoSubtitle}</p>
+        </div>
+        <p className="relative mt-24 hidden max-w-md font-display text-4xl font-medium leading-tight lg:block">
+          Every stone, order and sale in one place.
+        </p>
+      </div>
+
+      <div className="flex items-start justify-center px-6 py-12 sm:px-12 lg:items-center">
+        <div className="w-full max-w-sm">
+          <h1 className="font-display text-3xl font-semibold text-foreground">Welcome back</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Sign in to manage your jewellery operations.
+          </p>
+
+          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-11"
+                placeholder="you@gmail.com"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="h-11"
+                placeholder="••••••••"
+                required
+              />
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <div className="flex items-center gap-2">
+                <Checkbox id="remember" />
+                <Label htmlFor="remember" className="font-normal text-muted-foreground">
+                  Remember me
+                </Label>
+              </div>
+              <a href="#" className="font-medium text-gold-deep hover:underline">
+                Forgot password?
+              </a>
+            </div>
+            <Button type="submit" size="lg" className="h-11 w-full">
+              Sign in
+            </Button>
+          </form>
+
+          <p className="mt-8 text-xs text-muted-foreground">
+            Demo build: sign in with any details to continue.
           </p>
         </div>
-
-        <Card className="border-white/10 bg-white/[0.04] shadow-none backdrop-blur">
-          <CardContent className="p-6">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="email" className="text-white/70">
-                  Email
-                </Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="border-white/10 bg-white/5 text-white placeholder:text-white/30"
-                  placeholder="you@gmail.com"
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="password" className="text-white/70">
-                  Password
-                </Label>
-                <Input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="border-white/10 bg-white/5 text-white placeholder:text-white/30"
-                  placeholder="••••••••"
-                  required
-                />
-              </div>
-              <div className="flex items-center justify-between text-xs text-white/50">
-                <label className="flex items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    className="rounded border-white/20 bg-transparent"
-                  />
-                  Remember me
-                </label>
-                <a href="#" className="hover:text-gold">
-                  Forgot password?
-                </a>
-              </div>
-              <Button type="submit" variant="gold" className="w-full">
-                Sign in
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-        <p className="mt-6 text-center text-xs text-white/30">
-          Demo build — click "Sign in" with any details to continue.
-        </p>
       </div>
     </div>
   );

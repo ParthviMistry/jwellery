@@ -169,19 +169,17 @@ export default function MasterPage({
         addLabel={`Add ${resourceLabel}`}
       />
 
-      <div className="rounded-xl border border-border bg-card">
-        <DataTable
-          rows={paginated}
-          columns={tableColumns}
-          page={currentPage}
-          pageSize={pageSize}
-          total={filtered.length}
-          onPageChange={(nextPage) => setPage(nextPage)}
-          onEdit={openEditDialog}
-          onDelete={openDeleteDialog}
-          onView={(item) => openEditDialog(item)}
-        />
-      </div>
+      <DataTable
+        rows={paginated}
+        columns={tableColumns}
+        page={currentPage}
+        pageSize={pageSize}
+        total={filtered.length}
+        onPageChange={(nextPage) => setPage(nextPage)}
+        onEdit={openEditDialog}
+        onDelete={openDeleteDialog}
+        onView={(item) => openEditDialog(item)}
+      />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl">

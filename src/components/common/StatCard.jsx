@@ -3,21 +3,21 @@ import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-export default function StatCard({ label, value, delta, deltaLabel = "vs last month", icon: Icon, positive = true }) {
+export default function StatCard({ label, value, delta, deltaLabel = "vs last month", icon: Icon, positive = true, hint }) {
   return (
-    <Card className="overflow-hidden border border-border/80 bg-card shadow-[0_10px_24px_rgba(14,31,54,0.04)]">
-      <CardContent className="p-3">
-        <div className="flex items-start justify-between">
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+    <Card>
+      <CardContent className="p-5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-medium text-muted-foreground">{label}</p>
           {Icon && (
-            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
-              <Icon className="h-4 w-4" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gold-soft text-gold-deep">
+              <Icon className="h-[18px] w-[18px]" />
             </div>
           )}
         </div>
-        <p className="mt-2 font-display text-2xl font-semibold tracking-[-0.04em] text-foreground tabular-nums sm:text-[28px]">{value}</p>
+        <p className="mt-3 text-[28px] font-semibold leading-none tracking-tight text-foreground">{value}</p>
         {delta !== undefined && (
-          <div className="mt-2 flex items-center gap-1 text-xs">
+          <div className="mt-3 flex items-center gap-1.5 text-xs">
             <span
               className={cn(
                 "flex items-center gap-0.5 font-medium",
@@ -27,9 +27,10 @@ export default function StatCard({ label, value, delta, deltaLabel = "vs last mo
               {positive ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
               {delta}
             </span>
-            <span className="text-muted-foreground">{deltaLabel}</span>
+            {deltaLabel && <span className="text-muted-foreground">{deltaLabel}</span>}
           </div>
         )}
+        {hint && <div className="mt-3 text-xs text-muted-foreground">{hint}</div>}
       </CardContent>
     </Card>
   );

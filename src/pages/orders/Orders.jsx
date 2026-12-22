@@ -20,6 +20,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
+import PageHeader from "@/components/common/PageHeader";
 import { orders, statusStyles } from "@/data/mockData";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
@@ -41,6 +42,10 @@ export default function Orders() {
 
   return (
     <div className="space-y-4">
+      <PageHeader
+        title="Orders"
+        subtitle="Track payment and delivery for every order."
+      />
       <Card>
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
           <div className="relative flex-1">
@@ -103,7 +108,7 @@ export default function Orders() {
                   </TableCell>
                   <TableCell>
                     <Button variant="ghost" size="icon" asChild>
-                      <Link to={`/orders/${o.id}`}>
+                      <Link to={`/orders/${o.id}`} aria-label={`View ${o.id}`}>
                         <Eye className="h-4 w-4" />
                       </Link>
                     </Button>

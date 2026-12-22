@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, PackageCheck, Search } from "lucide-react";
+import PageHeader from "@/components/common/PageHeader";
 import StatCard from "@/components/common/StatCard";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,7 @@ export default function Inventory() {
   const outOfStock = products.filter((product) => product.stockQuantity <= 0).length;
 
   return <div className="space-y-4">
+    <PageHeader title="Inventory" subtitle="Stock levels across your catalog." />
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <StatCard label="Total SKUs" value={products.length} icon={PackageCheck} />
       <StatCard label="Low stock" value={lowStock} icon={AlertTriangle} positive={false} />

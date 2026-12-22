@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import PageHeader from "@/components/common/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -62,6 +63,7 @@ export default function Settings() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader title="Settings" subtitle="Your profile, store and notifications." />
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-4">

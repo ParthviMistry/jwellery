@@ -113,3 +113,23 @@ export const pageTitles = {
   "/location": "Location",
   "/users": "Users",
 };
+
+// Breadcrumb trail for the topbar, e.g. ["Metal Master", "Metal Type"].
+export function resolveCrumbs(pathname) {
+  const entries = navigation.flatMap((item) =>
+    item.children
+      ? item.children.map((child) => ({
+          to: child.to,
+          crumbs: [item.label, child.label],
+        }))
+      : [{ to: item.to, crumbs: [item.label] }],
+  );
+  const match = entries
+    .filter(({ to }) => pathname === to || (to !== "/" && pathname.startsWith(`${to}/`)))
+    .sort((a, b) => b.to.length - a.to.length)[0];
+
+  if (match) return [...new Set(match.crumbs)];
+
+  const title = pageTitles[`/${pathname.split("/")[1]}`];
+  return title ? [title] : [];
+}

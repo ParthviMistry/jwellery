@@ -41,12 +41,14 @@
     --ring: 36 55% 34%;
 
     --radius: 0.625rem;
+    --radius-md: calc(var(--radius) - 2px);
 
-    --chart-1: 0 0% 87%;
-    --chart-2: 0 0% 56%;
-    --chart-3: 0 0% 44%;
-    --chart-4: 0 0% 37%;
-    --chart-5: 0 0% 27%;
+    /* Categorical chart colours, in fixed order. Checked for colour-blind separation. */
+    --chart-1: 218 58% 44%;
+    --chart-2: 33 63% 48%;
+    --chart-3: 170 87% 30%;
+    --chart-4: 257 50% 57%;
+    --chart-5: 341 60% 63%;
 
     --sidebar: 30 16% 8%;
     --sidebar-foreground: 0 0% 100%;
@@ -99,11 +101,10 @@
   }
 
   h1,
-  h2,
-  h3,
   .font-display {
     font-family: var(--font-display);
     letter-spacing: -0.01em;
+    font-variant-numeric: lining-nums;
   }
 
   ::selection {
@@ -120,6 +121,19 @@
   .scrollbar-thin::-webkit-scrollbar-thumb {
     background-color: hsl(var(--border));
     border-radius: 999px;
+  }
+  .animate-page-in {
+    animation: page-in 0.25s ease-out;
+  }
+  @keyframes page-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .animate-page-in {
+      animation: none;
+    }
   }
   .tabular-nums {
     font-variant-numeric: tabular-nums;

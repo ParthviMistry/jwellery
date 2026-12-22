@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Search, Eye } from "lucide-react";
+import PageHeader from "@/components/common/PageHeader";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,10 +48,11 @@ export default function Customers() {
   );
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">
-        {filtered.length} of {customers.length} customers
-      </p>
+    <div className="space-y-4">
+      <PageHeader
+        title="Customers"
+        subtitle={`${filtered.length} of ${customers.length} customers`}
+      />
 
       <Card>
         <CardContent className="p-4">
@@ -109,7 +111,7 @@ export default function Customers() {
                   </TableCell>
                   <TableCell>
                     <Button variant="ghost" size="icon" asChild>
-                      <Link to={`/customers/${c.id}`}>
+                      <Link to={`/customers/${c.id}`} aria-label={`View ${c.name}`}>
                         <Eye className="h-4 w-4" />
                       </Link>
                     </Button>

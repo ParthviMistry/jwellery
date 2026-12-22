@@ -32,9 +32,9 @@ const semanticTokenMap = {
   "--sidebar-ring": "--brand-ring",
   "--ink": "--brand-sidebar",
   "--ink-light": "--brand-sidebar-accent",
-  "--gold": "--brand-primary",
-  "--gold-soft": "--brand-muted",
-  "--gold-deep": "--brand-primary",
+  "--gold": "--brand-highlight",
+  "--gold-soft": "--brand-highlight-soft",
+  "--gold-deep": "--brand-highlight-deep",
   "--radius": "--brand-radius",
   "--shadow": "--brand-shadow",
 };
