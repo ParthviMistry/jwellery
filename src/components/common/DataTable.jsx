@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   CalendarCheck,
   ChevronLeft,
@@ -18,8 +18,21 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 
+// Pages describe columns as id/name, key/title or accessorKey/header.
+function normalizeColumn(column, index) {
+  return {
+    ...column,
+    id: column.id ?? column.key ?? column.accessorKey ?? `column-${index}`,
+    name: column.name ?? column.title ?? column.header,
+  };
+}
+
+function getRowKey(row, index) {
+  return row.id ?? index;
+}
+
 export default function DataTable({
-  columns = [],
+  columns: columnDefs = [],
   rows = [],
   onView,
   onEdit,
@@ -31,6 +44,35 @@ export default function DataTable({
   total = 0,
   onPageChange,
 }) {
+  const columns = columnDefs.map(normalizeColumn);
+  const [selectedKeys, setSelectedKeys] = useState(() => new Set());
+
+  // Only rows on screen can be selected, so drop any that were paged, filtered or deleted away.
+  const rowKeys = rows.map(getRowKey);
+  const visibleSelected = new Set(
+    rowKeys.filter((key) => selectedKeys.has(key)),
+  );
+  if (visibleSelected.size !== selectedKeys.size) {
+    setSelectedKeys(visibleSelected);
+  }
+
+  const selectedCount = visibleSelected.size;
+  const allSelected =
+    rows.length > 0 && selectedCount === new Set(rowKeys).size;
+
+  function toggleAll(checked) {
+    setSelectedKeys(new Set(checked === true ? rowKeys : []));
+  }
+
+  function toggleRow(key, checked) {
+    setSelectedKeys((prev) => {
+      const next = new Set(prev);
+      if (checked === true) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }
+
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
@@ -40,7 +82,14 @@ export default function DataTable({
           <TableHeader className="bg-muted/50">
             <TableRow>
               <TableHead className="w-12">
-                <Checkbox aria-label="Select all rows" />
+                <Checkbox
+                  aria-label="Select all rows"
+                  checked={
+                    allSelected || (selectedCount > 0 && "indeterminate")
+                  }
+                  onCheckedChange={toggleAll}
+                  disabled={rows.length === 0}
+                />
               </TableHead>
               {columns.map((column) => (
                 <TableHead
@@ -64,14 +113,26 @@ export default function DataTable({
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((row) => (
-                <TableRow key={row.id} className="hover:bg-muted/30">
+              rows.map((row, rowIndex) => (
+                <TableRow
+                  key={rowKeys[rowIndex]}
+                  className="hover:bg-muted/30"
+                  data-state={
+                    selectedKeys.has(rowKeys[rowIndex]) ? "selected" : undefined
+                  }
+                >
                   <TableCell>
-                    <Checkbox aria-label={`Select row ${row.id}`} />
+                    <Checkbox
+                      aria-label={`Select row ${rowKeys[rowIndex]}`}
+                      checked={selectedKeys.has(rowKeys[rowIndex])}
+                      onCheckedChange={(checked) =>
+                        toggleRow(rowKeys[rowIndex], checked)
+                      }
+                    />
                   </TableCell>
                   {columns.map((column) => (
                     <TableCell
-                      key={`${row.id}-${column.id}`}
+                      key={column.id}
                       className={column.cellClassName || ""}
                     >
                       {column.render ? column.render(row) : row[column.id]}
@@ -132,6 +193,7 @@ export default function DataTable({
       <div className="flex items-center justify-between gap-3 border-t border-border bg-muted/20 px-4 py-3">
         <p className="text-sm text-muted-foreground">
           Page {page} of {totalPages}
+          {selectedCount > 0 && ` · ${selectedCount} selected`}
         </p>
         <div className="flex items-center gap-2">
           <Button

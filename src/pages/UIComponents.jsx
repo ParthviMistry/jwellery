@@ -974,7 +974,8 @@ const ComponentPage = () => {
                   description="Application-level DataTable wrapper."
                 >
                   <DataTable
-                    data={filteredRows}
+                    rows={filteredRows}
+                    total={filteredRows.length}
                     columns={[
                       {
                         accessorKey: "name",

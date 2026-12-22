@@ -134,11 +134,14 @@ export default function MasterPage({
     );
   }
 
+  // Pages with their own status column get "Active" here to avoid two "Status" headers.
+  const hasStatusColumn = columns.some((column) => column.key === "status");
+
   const tableColumns = [
     ...columns,
     {
       key: "isActive",
-      title: "Status",
+      title: hasStatusColumn ? "Active" : "Status",
       render: (row) => <StatusBadge isActive={row.isActive ?? true} />,
     },
     {
