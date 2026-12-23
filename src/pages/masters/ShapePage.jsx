@@ -1,16 +1,16 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useFormik } from "formik";
-import { PencilLine } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import CommonDialog from "@/components/common/CommonDialog";
 import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
+import ListActions from "@/components/common/ListActions";
+import FormDialog from "@/components/common/FormDialog";
+import { TextField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
-import SearchToolbar from "@/components/common/SearchToolbar";
+import { bindField } from "@/lib/form";
 import { useLoader } from "@/hooks/use-loader";
+import { useTableList } from "@/hooks/useTableList";
 import { useToast } from "@/hooks/use-toast";
 import {
   createShape,
@@ -20,12 +20,8 @@ import {
 } from "@/services/shapes";
 import { shapeColumns } from "@/utils/constant";
 
-const pageSize = 8;
-
 const ShapePage = () => {
   const [shapes, setShapes] = useState([]);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -80,7 +76,7 @@ const ShapePage = () => {
         setActiveDialog(null);
         setSelectedShape(null);
         resetForm();
-        setPage(1);
+        list.setPage(1);
         showToasts(
           "success",
           isEditing
@@ -118,23 +114,10 @@ const ShapePage = () => {
     };
   }, []);
 
-  const filteredShapes = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return shapes;
-
-    return shapes.filter((shape) =>
-      [shape.id, shape.name, shape.imgPath].some((value) =>
-        `${value ?? ""}`.toLowerCase().includes(query),
-      ),
-    );
-  }, [shapes, search]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredShapes.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const visibleShapes = filteredShapes.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
-  );
+  const list = useTableList({
+    rows: shapes,
+    columns: shapeColumns,
+  });
 
   const openCreateDialog = () => {
     setSelectedShape(null);
@@ -179,31 +162,32 @@ const ShapePage = () => {
     }
   };
 
+  const closeForm = () => {
+    setActiveDialog(null);
+    formik.resetForm();
+    setSelectedShape(null);
+  };
+
   return (
     <div className="space-y-3">
       <PageHeader
         title="Shape Master"
         subtitle="Manage stone and gemstone shape master data."
-      />
-
-      <SearchToolbar
-        value={search}
-        onChange={(value) => {
-          setSearch(value);
-          setPage(1);
-        }}
-        onAdd={openCreateDialog}
-        addLabel="Add shape"
-        disabled={loading || saving}
+        action={
+          <ListActions
+            list={list}
+            exportName="shapes"
+            addLabel="Add shape"
+            onAdd={openCreateDialog}
+            addDisabled={loading || saving}
+          />
+        }
       />
 
       <DataTable
-        rows={visibleShapes}
-        columns={shapeColumns}
-        page={currentPage}
-        pageSize={pageSize}
-        total={filteredShapes.length}
-        onPageChange={setPage}
+        list={list}
+        searchPlaceholder="Search shapes"
+        loading={loading}
         onEdit={openEditDialog}
         onDelete={(shape) => {
           setSelectedShape(shape);
@@ -211,100 +195,18 @@ const ShapePage = () => {
         }}
       />
 
-      <CommonDialog
-        openDialog={activeDialog === "form"}
-        setOpenDialog={(open) => {
-          if (!saving) setActiveDialog(open ? "form" : null);
-        }}
-        onClose={() => {
-          formik.resetForm();
-          setSelectedShape(null);
-        }}
-        disableClose={saving}
-        header="Shape master"
+      <FormDialog
+        open={activeDialog === "form"}
+        onClose={closeForm}
         title={selectedShape ? "Edit shape" : "Add shape"}
-        subheader="Enter the shape name and optional image path."
+        description="Enter the shape name and optional image path."
+        onSubmit={formik.handleSubmit}
+        saving={saving}
         initialFocusRef={nameInputRef}
-        content={
-          <form onSubmit={formik.handleSubmit}>
-            <div className="grid gap-4 py-4">
-              <div>
-                <label
-                  htmlFor="shape-name"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Name<span className="ml-1 text-destructive">*</span>
-                </label>
-                <Input
-                  id="shape-name"
-                  ref={nameInputRef}
-                  name="name"
-                  value={formik.values.name}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  aria-invalid={Boolean(
-                    formik.touched.name && formik.errors.name,
-                  )}
-                  placeholder="e.g. Round"
-                  maxLength={100}
-                  disabled={saving}
-                />
-                {formik.touched.name && formik.errors.name && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.name}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="shape-img-path"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Image Path
-                </label>
-                <Input
-                  id="shape-img-path"
-                  name="imgPath"
-                  value={formik.values.imgPath}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  aria-invalid={Boolean(
-                    formik.touched.imgPath && formik.errors.imgPath,
-                  )}
-                  placeholder="https://example.com/shape-round.png"
-                  maxLength={1000}
-                  disabled={saving}
-                />
-                {formik.touched.imgPath && formik.errors.imgPath && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.imgPath}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={saving}
-                onClick={() => {
-                  setActiveDialog(null);
-                  formik.resetForm();
-                  setSelectedShape(null);
-                }}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={saving} className="gap-2">
-                <PencilLine className="h-4 w-4" />
-                {saving ? "Saving..." : "Save"}
-              </Button>
-            </DialogFooter>
-          </form>
-        }
-      />
+      >
+        <TextField ref={nameInputRef} id="shape-name" label="Name" required placeholder="e.g. Round" maxLength={100} disabled={saving} {...bindField(formik, "name")} />
+        <TextField id="shape-img-path" label="Image Path" placeholder="https://example.com/shape-round.png" maxLength={1000} disabled={saving} {...bindField(formik, "imgPath")} />
+      </FormDialog>
 
       <DeleteDialog
         open={activeDialog === "delete"}

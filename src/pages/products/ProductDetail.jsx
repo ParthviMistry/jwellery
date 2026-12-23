@@ -1,124 +1,113 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate, useParams, Link } from "react-router-dom";
-import { ArrowLeft, Pencil } from "lucide-react";
+import React, { useState } from "react";
+import { Pencil } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import DetailPanel, { DetailList, DetailSection } from "@/components/common/DetailPanel";
+import ProductThumbnail from "@/components/common/ProductThumbnail";
+import StatusBadge from "@/components/common/StatusBadge";
+import StockLevel from "@/components/common/StockLevel";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { formatCurrency } from "@/lib/utils";
-import { getApiError, getProduct } from "@/services/purchases";
+import { useRecord } from "@/hooks/useRecord";
+import { cn, formatCurrency } from "@/lib/utils";
+import { getProduct } from "@/services/purchases";
+
+const loadProduct = (id) => getProduct(id, true);
+
+function Gallery({ product }) {
+  const images = product.images || [];
+  const [selected, setSelected] = useState(images[0]);
+
+  return (
+    <div>
+      <ProductThumbnail key={selected} product={{ images: [selected] }} className="aspect-square h-auto w-full rounded-md" />
+      {images.length > 1 && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {images.map((image, index) => (
+            <button
+              key={image}
+              type="button"
+              aria-label={`Show image ${index + 1}`}
+              aria-pressed={image === selected}
+              onClick={() => setSelected(image)}
+              className={cn(
+                "rounded border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+                image === selected ? "border-gold" : "border-transparent hover:border-border",
+              )}
+            >
+              <ProductThumbnail product={{ images: [image] }} className="h-10 w-10" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ProductBody({ product }) {
+  const price = product.price ?? product.unitPrice ?? 0;
+
+  return (
+    <>
+      <div className="grid items-start gap-5 sm:grid-cols-2">
+        <Gallery key={product.id} product={product} />
+        <div className="space-y-4">
+          <div className="rounded-lg bg-ink p-4 text-white">
+            <p className="text-[13px] text-white/80">Selling price</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-gold">{formatCurrency(price)}</p>
+          </div>
+          <DetailList
+            single
+            rows={[
+              ["In stock", <StockLevel quantity={product.stockQuantity} />],
+              ["Weight", product.weight ? `${product.weight} g` : ""],
+              ["Price per gram", product.weight ? formatCurrency(price / product.weight) : ""],
+            ]}
+          />
+        </div>
+      </div>
+      <DetailSection title="Classification">
+        <DetailList
+          rows={[
+            ["Category", product.category],
+            ["Subcategory", product.subcategory],
+            ["Product type", product.productType],
+            ["Style", product.productStyle],
+            ["Brand", product.brand],
+          ]}
+        />
+      </DetailSection>
+      <DetailSection title="Metal and stone">
+        <DetailList
+          rows={[
+            ["Material", product.material],
+            ["Stone", product.stoneName],
+            ["Shape", product.shapeName],
+          ]}
+        />
+      </DetailSection>
+      {product.description && (
+        <DetailSection title="Description">
+          <p className="whitespace-pre-line text-sm [overflow-wrap:anywhere]">{product.description}</p>
+        </DetailSection>
+      )}
+    </>
+  );
+}
 
 export default function ProductDetail() {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const [product, setProduct] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    getProduct(id, true)
-      .then((result) => active && setProduct(result))
-      .catch((requestError) => active && setError(getApiError(requestError)))
-      .finally(() => active && setLoading(false));
-    return () => { active = false; };
-  }, [id]);
-
-  if (loading) return <p className="p-6 text-sm text-muted-foreground">Loading product…</p>;
-  if (error || !product) {
-    return (
-      <div className="py-16 text-center text-muted-foreground">
-        {error || "Product not found."}{" "}
-        <Link to="/products" className="text-gold-deep underline">
-          Back to products
-        </Link>
-      </div>
-    );
-  }
+  const { record: product, error, retry } = useRecord(loadProduct, id);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-3">
-      <button
-        onClick={() => navigate(-1)}
-        className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to products
-      </button>
-
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex flex-col gap-6 sm:flex-row">
-            {product.images?.[0] && <img src={product.images[0]} alt={product.name} className="h-40 w-40 shrink-0 rounded-lg object-cover" />}
-            <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h2 className="font-display text-xl font-semibold">
-                  {product.name}
-                </h2>
-                <p className="font-mono text-xs text-muted-foreground">
-                  {product.sku}
-                </p>
-              </div>
-              <Button size="sm" variant="outline" asChild>
-                <Link to={`/products/${product.id}/edit`}>
-                  <Pencil className="h-3.5 w-3.5" /> Edit
-                </Link>
-              </Button>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {product.category && <Badge variant="secondary">{product.category}</Badge>}
-              {product.subcategory && <Badge variant="outline">{product.subcategory}</Badge>}
-              {product.productType && <Badge variant="outline">{product.productType}</Badge>}
-              <Badge variant={product.isActive ? "secondary" : "destructive"}>
-                {product.isActive ? "Active" : "Inactive"}
-              </Badge>
-            </div>
-            <Separator className="my-4" />
-            <dl className="grid grid-cols-2 gap-y-3 text-sm sm:grid-cols-3">
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">
-                  Price
-                </dt>
-                <dd className="font-medium tabular-nums">
-                  {formatCurrency(product.price ?? product.unitPrice)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">Style</dt>
-                <dd className="font-medium">{product.productStyle || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">Brand</dt>
-                <dd className="font-medium">{product.brand || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">
-                  Stock
-                </dt>
-                <dd className="font-medium tabular-nums">
-                  {product.stockQuantity} units
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">
-                  Material
-                </dt>
-                <dd className="font-medium">{product.material || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">Weight</dt>
-                <dd className="font-medium">{product.weight ? `${product.weight} g` : "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">Stone / Shape</dt>
-                <dd className="font-medium">{[product.stoneName, product.shapeName].filter(Boolean).join(" / ") || "—"}</dd>
-              </div>
-              {product.description && <div className="col-span-full"><dt className="text-xs uppercase text-muted-foreground">Description</dt><dd className="font-medium">{product.description}</dd></div>}
-            </dl>
-          </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <DetailPanel
+      title={product?.name}
+      subtitle={product?.sku}
+      badges={product && <StatusBadge isActive={product.isActive} />}
+      loading={!product}
+      error={error}
+      onRetry={retry}
+      actions={<Button asChild><Link to={`/products/${id}/edit`}><Pencil /> Edit product</Link></Button>}
+    >
+      {product && <ProductBody product={product} />}
+    </DetailPanel>
   );
 }

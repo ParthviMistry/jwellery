@@ -1,25 +1,21 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useFormik } from "formik";
-import { FileVideo, ImagePlus, PencilLine, UploadCloud, X } from "lucide-react";
+import { FileVideo, ImagePlus, UploadCloud, X } from "lucide-react";
 import { useDropzone } from "react-dropzone";
 
 import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select } from "@/components/ui/select";
 import CommonDialog from "@/components/common/CommonDialog";
 import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
+import ListActions from "@/components/common/ListActions";
+import FormDialog from "@/components/common/FormDialog";
+import { SelectField, TextareaField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
-import SearchToolbar from "@/components/common/SearchToolbar";
+import { formatDate } from "@/lib/utils";
+import { bindField, bindSelect } from "@/lib/form";
 import { useLoader } from "@/hooks/use-loader";
+import { useTableList } from "@/hooks/useTableList";
 import { useToast } from "@/hooks/use-toast";
 import {
   createMedia,
@@ -27,8 +23,6 @@ import {
   getMedia,
   updateMedia,
 } from "@/services/media";
-
-const pageSize = 8;
 const emptyForm = { type: "Image", mediaLink: "", mediaPath: "" };
 const splitValues = (value) =>
   value
@@ -38,34 +32,32 @@ const splitValues = (value) =>
 const joinValues = (values) => (Array.isArray(values) ? values.join("\n") : "");
 
 const mediaColumns = [
-  { id: "id", name: "ID" },
+  { id: "id", name: "ID", exportOnly: true },
   { id: "type", name: "Type" },
   {
     id: "mediaLink",
     name: "Media Links",
     render: (media) => media.mediaLink?.join(", ") || "—",
-    cellClassName: "max-w-xs truncate",
+    cellClassName: "md:max-w-xs md:truncate",
   },
   {
     id: "mediaPath",
     name: "Media Paths",
     render: (media) => media.mediaPath?.join(", ") || "—",
-    cellClassName: "max-w-xs truncate",
+    cellClassName: "md:max-w-xs md:truncate",
   },
   {
     id: "createdAt",
     name: "Created Date",
     render: (media) =>
       media.createdAt
-        ? new Date(media.createdAt).toLocaleDateString("en-IN")
+        ? formatDate(media.createdAt)
         : "—",
   },
 ];
 
 const MediaPage = () => {
   const [mediaItems, setMediaItems] = useState([]);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -126,7 +118,7 @@ const MediaPage = () => {
         setSelectedMedia(null);
         setSelectedFiles([]);
         resetForm({ values: emptyForm });
-        setPage(1);
+        list.setPage(1);
         showToasts(
           "success",
           isEditing
@@ -188,26 +180,11 @@ const MediaPage = () => {
     };
   }, []);
 
-  const filteredMedia = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return mediaItems;
-
-    return mediaItems.filter((media) =>
-      [
-        media.id,
-        media.type,
-        ...(media.mediaLink ?? []),
-        ...(media.mediaPath ?? []),
-      ].some((value) => `${value ?? ""}`.toLowerCase().includes(query)),
-    );
-  }, [mediaItems, search]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredMedia.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const visibleMedia = filteredMedia.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
-  );
+  const list = useTableList({
+    rows: mediaItems,
+    columns: mediaColumns,
+    filters: [{ id: "type", label: "Type", value: (media) => media.type }],
+  });
 
   const openCreateDialog = () => {
     setSelectedMedia(null);
@@ -255,32 +232,33 @@ const MediaPage = () => {
     }
   };
 
+  const closeForm = () => {
+    setActiveDialog(null);
+    formik.resetForm({ values: emptyForm });
+    setSelectedMedia(null);
+    setSelectedFiles([]);
+  };
+
+  // Either box can be filled, so the message waits until the form is submitted.
+  const mediaError = formik.submitCount > 0 ? formik.errors.mediaLink : undefined;
+
   return (
     <div className="space-y-3">
       <PageHeader
         title="Media"
         subtitle="Manage image and video links and paths used by your catalog."
-      />
-
-      <SearchToolbar
-        value={search}
-        onChange={(value) => {
-          setSearch(value);
-          setPage(1);
-        }}
-        onAdd={openCreateDialog}
-        addLabel="Add media"
-        disabled={loading || saving}
-        isAllowedToAdd={false}
+        action={
+          <ListActions
+            list={list}
+            exportName="media"
+          />
+        }
       />
 
       <DataTable
-        rows={visibleMedia}
-        columns={mediaColumns}
-        page={currentPage}
-        pageSize={pageSize}
-        total={filteredMedia.length}
-        onPageChange={setPage}
+        list={list}
+        searchPlaceholder="Search media"
+        loading={loading}
         onEdit={openEditDialog}
         onDelete={(media) => {
           setSelectedMedia(media);
@@ -288,197 +266,117 @@ const MediaPage = () => {
         }}
       />
 
-      <CommonDialog
-        openDialog={activeDialog === "form"}
-        setOpenDialog={(open) => {
-          if (!saving) setActiveDialog(open ? "form" : null);
-        }}
-        onClose={() => {
-          formik.resetForm({ values: emptyForm });
-          setSelectedMedia(null);
-          setSelectedFiles([]);
-        }}
-        disableClose={saving}
-        header="Media settings"
+      <FormDialog
+        open={activeDialog === "form"}
+        onClose={closeForm}
         title={selectedMedia ? "Edit media" : "Add media"}
-        subheader="Select a media type and enter one or more links or paths, one per line."
+        description="Select a media type and enter one or more links or paths, one per line."
+        onSubmit={formik.handleSubmit}
+        saving={saving}
         initialFocusRef={typeInputRef}
-        content={
-          <form onSubmit={formik.handleSubmit}>
-            <div className="space-y-4 py-4">
-              <div>
-                <label
-                  htmlFor="media-type"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Type<span className="ml-1 text-destructive">*</span>
-                </label>
-                <Select
-                  value={formik.values.type}
-                  onValueChange={(value) => formik.setFieldValue("type", value)}
-                  disabled={saving}
-                >
-                  <SelectTrigger id="media-type" ref={typeInputRef}>
-                    <SelectValue placeholder="Select media type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Image">Image</SelectItem>
-                    <SelectItem value="Video">Video</SelectItem>
-                  </SelectContent>
-                </Select>
-                {formik.touched.type && formik.errors.type && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.type}
-                  </p>
-                )}
-              </div>
+      >
+        <SelectField
+          ref={typeInputRef}
+          id="media-type"
+          label="Type"
+          required
+          className="md:col-span-2"
+          placeholder="Select media type"
+          options={["Image", "Video"]}
+          disabled={saving}
+          {...bindSelect(formik, "type")}
+        />
+        <div className="md:col-span-2">
+          <div
+            {...getRootProps({
+              className: `rounded-lg border border-dashed p-5 text-center transition-colors ${
+                isDragActive
+                  ? "border-primary bg-primary/5"
+                  : "border-border hover:border-primary/60"
+              } ${saving ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`,
+            })}
+          >
+            <input {...getInputProps()} />
+            {formik.values.type === "Image" ? (
+              <ImagePlus className="mx-auto h-6 w-6 text-muted-foreground" />
+            ) : (
+              <FileVideo className="mx-auto h-6 w-6 text-muted-foreground" />
+            )}
+            <p className="mt-2 text-sm font-medium">
+              {isDragActive
+                ? `Drop ${formik.values.type.toLowerCase()} files here`
+                : `Drag ${formik.values.type.toLowerCase()} files here`}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Files are selected locally only; this API does not upload
+              them. Save an accessible URL or path below.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              onClick={openFilePicker}
+              disabled={saving}
+            >
+              <UploadCloud className="mr-2 h-4 w-4" />
+              Browse files
+            </Button>
+          </div>
 
-              <div>
-                <div
-                  {...getRootProps({
-                    className: `rounded-lg border border-dashed p-5 text-center transition-colors ${
-                      isDragActive
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-primary/60"
-                    } ${saving ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`,
-                  })}
+          {selectedFiles.length > 0 && (
+            <ul className="mt-2 space-y-1.5">
+              {selectedFiles.map((file, index) => (
+                <li
+                  key={`${file.name}-${file.lastModified}-${index}`}
+                  className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm"
                 >
-                  <input {...getInputProps()} />
-                  {formik.values.type === "Image" ? (
-                    <ImagePlus className="mx-auto h-6 w-6 text-muted-foreground" />
-                  ) : (
-                    <FileVideo className="mx-auto h-6 w-6 text-muted-foreground" />
-                  )}
-                  <p className="mt-2 text-sm font-medium">
-                    {isDragActive
-                      ? `Drop ${formik.values.type.toLowerCase()} files here`
-                      : `Drag ${formik.values.type.toLowerCase()} files here`}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Files are selected locally only; this API does not upload
-                    them. Save an accessible URL or path below.
-                  </p>
+                  <span className="min-w-0 truncate">
+                    {file.name}
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      {(file.size / 1024).toFixed(1)} KB · not uploaded
+                    </span>
+                  </span>
                   <Button
                     type="button"
-                    variant="outline"
-                    size="sm"
-                    className="mt-3"
-                    onClick={openFilePicker}
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Remove ${file.name}`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setSelectedFiles((previous) =>
+                        previous.filter(
+                          (_, fileIndex) => fileIndex !== index,
+                        ),
+                      );
+                    }}
                     disabled={saving}
                   >
-                    <UploadCloud className="mr-2 h-4 w-4" />
-                    Browse files
+                    <X className="h-4 w-4" />
                   </Button>
-                </div>
-
-                {selectedFiles.length > 0 && (
-                  <ul className="mt-2 space-y-1.5">
-                    {selectedFiles.map((file, index) => (
-                      <li
-                        key={`${file.name}-${file.lastModified}-${index}`}
-                        className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm"
-                      >
-                        <span className="min-w-0 truncate">
-                          {file.name}
-                          <span className="ml-2 text-xs text-muted-foreground">
-                            {(file.size / 1024).toFixed(1)} KB · not uploaded
-                          </span>
-                        </span>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Remove ${file.name}`}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setSelectedFiles((previous) =>
-                              previous.filter(
-                                (_, fileIndex) => fileIndex !== index,
-                              ),
-                            );
-                          }}
-                          disabled={saving}
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="media-links"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Media Links
-                </label>
-                <Textarea
-                  id="media-links"
-                  name="mediaLink"
-                  value={formik.values.mediaLink}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  placeholder={
-                    "https://example.com/image.jpg\nhttps://example.com/alternate.jpg"
-                  }
-                  disabled={saving}
-                  aria-invalid={Boolean(
-                    formik.submitCount > 0 && formik.errors.mediaLink,
-                  )}
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="media-paths"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Media Paths
-                </label>
-                <Textarea
-                  id="media-paths"
-                  name="mediaPath"
-                  value={formik.values.mediaPath}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  placeholder={"uploads/image.jpg\nuploads/alternate.jpg"}
-                  disabled={saving}
-                  aria-invalid={Boolean(
-                    formik.submitCount > 0 && formik.errors.mediaLink,
-                  )}
-                />
-                {formik.errors.mediaLink && formik.submitCount > 0 && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.mediaLink}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={saving}
-                onClick={() => {
-                  setActiveDialog(null);
-                  formik.resetForm({ values: emptyForm });
-                  setSelectedMedia(null);
-                  setSelectedFiles([]);
-                }}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={saving} className="gap-2">
-                <PencilLine className="h-4 w-4" />
-                {saving ? "Saving..." : "Save"}
-              </Button>
-            </DialogFooter>
-          </form>
-        }
-      />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <TextareaField
+          id="media-links"
+          label="Media Links"
+          className="md:col-span-2"
+          placeholder={"https://example.com/image.jpg\nhttps://example.com/alternate.jpg"}
+          disabled={saving}
+          {...bindField(formik, "mediaLink")}
+          error={mediaError}
+        />
+        <TextareaField
+          id="media-paths"
+          label="Media Paths"
+          className="md:col-span-2"
+          placeholder={"uploads/image.jpg\nuploads/alternate.jpg"}
+          disabled={saving}
+          {...bindField(formik, "mediaPath")}
+        />
+      </FormDialog>
 
       <DeleteDialog
         open={activeDialog === "delete"}

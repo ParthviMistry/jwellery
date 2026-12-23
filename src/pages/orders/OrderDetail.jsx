@@ -1,134 +1,122 @@
 import React, { useState } from "react";
-import { useNavigate, useParams, Link } from "react-router-dom";
-import { ArrowLeft, MapPin, CreditCard, Package } from "lucide-react";
+import { Check, X } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import DetailPanel, { DetailItems, DetailList, DetailSection } from "@/components/common/DetailPanel";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { orders, statusStyles } from "@/data/mockData";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { cn, formatCurrency, formatDate } from "@/lib/utils";
 
-const statuses = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"];
+const stages = ["Pending", "Processing", "Shipped", "Delivered"];
+const statuses = [...stages, "Cancelled"];
 
-export default function OrderDetail() {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const order = orders.find((o) => o.id === id);
-  const [status, setStatus] = useState(order?.status);
-
-  if (!order) {
+function Progress({ status }) {
+  if (status === "Cancelled") {
     return (
-      <div className="py-16 text-center text-muted-foreground">
-        Order not found.{" "}
-        <Link to="/orders" className="text-gold-deep underline">
-          Back to orders
-        </Link>
-      </div>
+      <p className="flex items-center gap-2 text-sm text-destructive">
+        <X className="h-4 w-4" /> This order was cancelled.
+      </p>
     );
   }
 
+  const current = stages.indexOf(status);
   return (
-    <div className="mx-auto max-w-3xl space-y-3">
-      <button
-        onClick={() => navigate(-1)}
-        className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to orders
-      </button>
+    <ol className="grid grid-cols-4">
+      {stages.map((stage, index) => {
+        const reached = index <= current;
+        return (
+          <li
+            key={stage}
+            aria-current={index === current ? "step" : undefined}
+            className="relative flex flex-col items-center gap-2 text-center"
+          >
+            {index > 0 && (
+              <span
+                aria-hidden="true"
+                className={cn("absolute right-1/2 top-3.5 h-0.5 w-full", reached ? "bg-gold" : "bg-border")}
+              />
+            )}
+            <span
+              className={cn(
+                "relative z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 text-xs font-semibold",
+                reached ? "border-gold bg-gold text-ink" : "border-border bg-card text-muted-foreground",
+              )}
+            >
+              {index < current || status === "Delivered" ? <Check className="h-4 w-4" /> : index + 1}
+            </span>
+            <span className={cn("text-xs", reached ? "font-medium" : "text-muted-foreground")}>{stage}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-xl font-semibold">{order.id}</h2>
-          <p className="text-sm text-muted-foreground">
-            Placed on {formatDate(order.date)}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+function OrderPanel({ order }) {
+  const [status, setStatus] = useState(order.status);
+  const units = order.items.reduce((sum, item) => sum + item.qty, 0);
+
+  return (
+    <DetailPanel
+      title={order.id}
+      subtitle={`${order.customer}, ${formatDate(order.date)}`}
+      badges={
+        <>
+          <Badge variant={statusStyles[status]}>{status}</Badge>
           <Badge variant={statusStyles[order.payment]}>{order.payment}</Badge>
+        </>
+      }
+      actions={
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-muted-foreground">Order status</span>
           <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger className="w-40">
-              <SelectValue />
-            </SelectTrigger>
+            <SelectTrigger aria-label="Order status" className="w-40"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {statuses.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s}
-                </SelectItem>
-              ))}
+              {statuses.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
-      </div>
+      }
+    >
+      <Progress status={status} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Items</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {order.items.map((item, i) => (
-            <div key={i} className="flex items-center justify-between text-sm">
-              <div className="flex items-center gap-2">
-                <Package className="h-4 w-4 text-muted-foreground" />
-                <span>
-                  {item.name}{" "}
-                  <span className="text-muted-foreground">× {item.qty}</span>
-                </span>
-              </div>
-              <span className="font-medium tabular-nums">
-                {formatCurrency(item.price * item.qty)}
-              </span>
-            </div>
-          ))}
-          <Separator />
-          <div className="flex items-center justify-between text-sm font-semibold">
-            <span>Total</span>
-            <span className="tabular-nums">{formatCurrency(order.total)}</span>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Package className="h-4 w-4" /> Customer
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Link
-              to={`/customers/${order.customerId}`}
-              className="text-sm font-medium text-gold-deep hover:underline"
-            >
-              {order.customer}
-            </Link>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <MapPin className="h-4 w-4" /> Shipping address
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              {order.shippingAddress}
+      <DetailSection title="Items">
+        <DetailItems
+          items={order.items.map((item) => ({
+            id: item.name,
+            name: item.name,
+            quantity: item.qty,
+            price: formatCurrency(item.price),
+            amount: formatCurrency(item.price * item.qty),
+          }))}
+        />
+        <div className="mt-3 flex items-center justify-between gap-4 rounded-lg bg-ink p-4 text-white">
+          <div>
+            <p className="font-medium">Order total</p>
+            <p className="text-xs text-white/80">
+              {units} {units === 1 ? "unit" : "units"}, payment {order.payment.toLowerCase()}
             </p>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+          </div>
+          <p className="text-2xl font-semibold tabular-nums text-gold">{formatCurrency(order.total)}</p>
+        </div>
+      </DetailSection>
+
+      <DetailSection title="Customer and delivery">
+        <DetailList
+          single
+          rows={[
+            ["Customer", <Link to={`/customers/${order.customerId}`} className="text-primary hover:underline">{order.customer}</Link>],
+            ["Shipping address", order.shippingAddress],
+          ]}
+        />
+      </DetailSection>
+    </DetailPanel>
   );
+}
+
+export default function OrderDetail() {
+  const { id } = useParams();
+  const order = orders.find((item) => item.id === id);
+  if (!order) return <DetailPanel error="This order doesn't exist." />;
+  return <OrderPanel key={id} order={order} />;
 }

@@ -3,7 +3,7 @@ import MasterPage from "@/components/common/MasterPage";
 import { metalTypes } from "@/data/mock/metalTypes";
 
 const columns = [
-  { key: "id", title: "ID" },
+  { key: "id", title: "ID", exportOnly: true },
   { key: "name", title: "Name" },
 ];
 
@@ -20,7 +20,6 @@ export default function MetalTypePage() {
       initialData={metalTypes}
       columns={columns}
       formFields={formFields}
-      pageSize={8}
     />
   );
 }

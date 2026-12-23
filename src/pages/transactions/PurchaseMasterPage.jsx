@@ -1,73 +1,109 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Link, Outlet } from "react-router-dom";
+import { Ban, Eye, Pencil, Undo2 } from "lucide-react";
 import { toast } from "sonner";
-import PageHeader from "@/components/common/PageHeader";
+import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import { formatCurrency } from "@/lib/utils";
-import { deletePurchase, getApiError, getPurchases, getSuppliers } from "@/services/purchases";
+import KpiStrip from "@/components/common/KpiStrip";
+import ListActions from "@/components/common/ListActions";
+import PageHeader from "@/components/common/PageHeader";
+import { Badge } from "@/components/ui/badge";
+import { useServerTableList } from "@/hooks/useServerTableList";
+import { useSuppliers } from "@/hooks/useSuppliers";
+import { formatCurrency, formatDate } from "@/lib/utils";
+import { deletePurchase, fetchAllPages, getApiError, getPurchases } from "@/services/purchases";
+import { getPaymentStatus, paymentVariants } from "@/utils/constant";
+
+const money = (id, name, options) => ({
+  id,
+  name,
+  align: "right",
+  render: (purchase) => formatCurrency(purchase[id]),
+  ...options,
+});
+
+const columns = [
+  {
+    id: "purchaseNo",
+    name: "Purchase no.",
+    cellClassName: "whitespace-nowrap",
+    render: (purchase) => (
+      <Link className="font-medium text-primary hover:underline" to={`/transactions/purchase-master/${purchase.id}`}>{purchase.purchaseNo}</Link>
+    ),
+  },
+  { id: "supplierName", name: "Supplier" },
+  { id: "invoiceNo", name: "Invoice no." },
+  { id: "purchaseDate", name: "Purchase date", cellClassName: "whitespace-nowrap", render: (purchase) => formatDate(purchase.purchaseDate) },
+  money("subTotal", "Subtotal", { exportOnly: true }),
+  money("discountAmount", "Discount", { exportOnly: true }),
+  money("taxAmount", "Tax", { exportOnly: true }),
+  money("roundOff", "Round-off", { exportOnly: true }),
+  money("totalAmount", "Total amount", { render: (purchase) => <span className="font-medium">{formatCurrency(purchase.totalAmount)}</span> }),
+  money("paidAmount", "Paid amount"),
+  {
+    id: "payment",
+    name: "Payment",
+    value: getPaymentStatus,
+    render: (purchase) => <Badge variant={paymentVariants[getPaymentStatus(purchase)]}>{getPaymentStatus(purchase)}</Badge>,
+  },
+  { id: "paymentMethod", name: "Method" },
+];
+
+// Indian financial year: 1 April to 31 March.
+function getFinancialYearStart() {
+  const today = new Date();
+  return `${today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1}-04-01`;
+}
+
+function useYearSummary(refreshKey) {
+  const [purchases, setPurchases] = useState(null);
+  useEffect(() => {
+    let active = true;
+    fetchAllPages(getPurchases, { from: getFinancialYearStart() })
+      .then((rows) => active && setPurchases(rows))
+      .catch(() => active && setPurchases(null));
+    return () => { active = false; };
+  }, [refreshKey]);
+
+  const sum = (getAmount) => (purchases ? formatCurrency(purchases.reduce((total, purchase) => total + getAmount(purchase), 0)) : "—");
+  const getDue = (purchase) => Math.max(0, purchase.totalAmount - purchase.paidAmount);
+  return [
+    { label: "Purchased this year", value: sum((purchase) => purchase.totalAmount) },
+    { label: "Paid", value: sum((purchase) => purchase.paidAmount) },
+    { label: "Outstanding", value: sum(getDue) },
+    { label: "Purchases to pay", value: purchases ? purchases.filter((purchase) => getDue(purchase) > 0).length : "—" },
+  ];
+}
 
 export default function PurchaseMasterPage() {
-  const [rows, setRows] = useState([]);
-  const [suppliers, setSuppliers] = useState([]);
-  const [search, setSearch] = useState("");
-  const [supplierId, setSupplierId] = useState("all");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [page, setPage] = useState(1);
-  const [pageData, setPageData] = useState({ totalRecords: 0, totalPages: 0 });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const suppliers = useSuppliers();
   const [selected, setSelected] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [changes, setChanges] = useState(0);
+  const summary = useYearSummary(changes);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [result, supplierOptions] = await Promise.all([
-        getPurchases({
-          pageNumber: page,
-          pageSize: 20,
-          search: search || undefined,
-          supplierId: supplierId === "all" ? undefined : supplierId,
-          from: from || undefined,
-          to: to ? `${to}T23:59:59.999Z` : undefined,
-        }),
-        getSuppliers(),
-      ]);
-      setRows(result.items || []);
-      setPageData(result);
-      setSuppliers(supplierOptions || []);
-    } catch (requestError) {
-      setError(getApiError(requestError));
-    } finally {
-      setLoading(false);
-    }
-  }, [page, search, supplierId, from, to]);
-
-  useEffect(() => { load(); }, [load]);
+  const list = useServerTableList({
+    fetchPage: getPurchases,
+    columns,
+    filters: [
+      { id: "supplierId", label: "Supplier", server: true, options: suppliers },
+      { id: "payment", label: "Payment", value: getPaymentStatus, options: Object.keys(paymentVariants) },
+    ],
+  });
 
   async function confirmDelete() {
     if (!selected) return;
     setDeleting(true);
+    setDeleteError("");
     try {
       await deletePurchase(selected.id);
       toast.success("Purchase cancelled and stock reversed.");
       setSelected(null);
-      await load();
+      setChanges((count) => count + 1);
+      list.reload();
     } catch (requestError) {
-      setError(getApiError(requestError));
-      toast.error(getApiError(requestError));
+      setDeleteError(getApiError(requestError));
     } finally {
       setDeleting(false);
     }
@@ -75,66 +111,48 @@ export default function PurchaseMasterPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Purchase Management" subtitle="Record supplier purchases and stock receipts." />
-      <Card>
-        <CardContent className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="relative sm:col-span-2 lg:col-span-2">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input aria-label="Search purchases" className="pl-9" placeholder="Search purchase, invoice, supplier" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
-          </div>
-          <Select value={supplierId} onValueChange={(value) => { setSupplierId(value); setPage(1); }}>
-            <SelectTrigger aria-label="Filter by supplier"><SelectValue placeholder="All suppliers" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All suppliers</SelectItem>
-              {suppliers.map((supplier) => <SelectItem key={supplier.id} value={String(supplier.id)}>{supplier.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Input aria-label="From date" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} />
-          <Input aria-label="To date" type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} />
-        </CardContent>
-      </Card>
-      <div className="flex justify-end">
-        <Button variant="gold" asChild><Link to="/transactions/purchase-master/new"><Plus className="mr-2 h-4 w-4" />New purchase</Link></Button>
-      </div>
-      <Card>
-        <CardContent className="p-0">
-          {error && <p role="alert" className="p-4 text-sm text-destructive">{error}</p>}
-          <Table>
-            <TableHeader><TableRow>
-              <TableHead>Purchase # / Date</TableHead><TableHead>Supplier / Invoice</TableHead>
-              <TableHead>Subtotal</TableHead><TableHead>Discount</TableHead><TableHead>Tax</TableHead>
-              <TableHead>Round-off</TableHead><TableHead>Total</TableHead><TableHead>Paid</TableHead>
-              <TableHead>Method</TableHead><TableHead className="text-right">Actions</TableHead>
-            </TableRow></TableHeader>
-            <TableBody>
-              {loading ? <TableRow><TableCell colSpan={10} className="py-10 text-center text-muted-foreground">Loading purchases…</TableCell></TableRow>
-                : rows.map((row) => <TableRow key={row.id}>
-                  <TableCell><div className="font-medium">{row.purchaseNo}</div><div className="text-xs text-muted-foreground">{new Date(row.purchaseDate).toLocaleDateString()}</div></TableCell>
-                  <TableCell><div>{row.supplierName}</div><div className="text-xs text-muted-foreground">{row.invoiceNo || "No supplier invoice"}</div></TableCell>
-                  <TableCell>{formatCurrency(row.subTotal)}</TableCell><TableCell>{formatCurrency(row.discountAmount)}</TableCell>
-                  <TableCell>{formatCurrency(row.taxAmount)}</TableCell><TableCell>{formatCurrency(row.roundOff)}</TableCell>
-                  <TableCell className="font-semibold">{formatCurrency(row.totalAmount)}</TableCell><TableCell>{formatCurrency(row.paidAmount)}</TableCell>
-                  <TableCell>{row.paymentMethod || "—"}</TableCell>
-                  <TableCell><div className="flex justify-end gap-1">
-                    <Button variant="ghost" size="icon" aria-label="View purchase" asChild><Link to={`/transactions/purchase-master/${row.id}`}><Eye className="h-4 w-4" /></Link></Button>
-                    <Button variant="ghost" size="icon" aria-label="Edit purchase" asChild><Link to={`/transactions/purchase-master/${row.id}/edit`}><Pencil className="h-4 w-4" /></Link></Button>
-                    <Button variant="ghost" size="icon" aria-label="Cancel purchase" onClick={() => setSelected(row)}><Trash2 className="h-4 w-4" /></Button>
-                  </div></TableCell>
-                </TableRow>)}
-              {!loading && rows.length === 0 && <TableRow><TableCell colSpan={10} className="py-10 text-center text-muted-foreground">No purchases match these filters.</TableCell></TableRow>}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>{pageData.totalRecords || 0} purchase(s)</span>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" disabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</Button>
-          <span className="px-2 py-1">Page {page} of {Math.max(1, pageData.totalPages || 1)}</span>
-          <Button variant="outline" size="sm" disabled={page >= (pageData.totalPages || 1) || loading} onClick={() => setPage((value) => value + 1)}>Next</Button>
-        </div>
-      </div>
-      <DeleteDialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)} onConfirm={confirmDelete} itemName="purchase" description="This cancels the purchase and reverses its stock receipt. Purchases with returns or insufficient stock cannot be cancelled." confirmDisabled={deleting} error={error} />
+      <PageHeader
+        title="Purchase Management"
+        subtitle="Record supplier purchases and stock receipts."
+        action={<ListActions list={list} exportName="purchases" addLabel="New purchase" addTo="/transactions/purchase-master/new" />}
+      />
+      <KpiStrip items={summary} />
+      <DataTable
+        list={list}
+        searchPlaceholder="Search purchase, supplier, invoice"
+        loading={list.loading}
+        error={list.error}
+        onRetry={list.reload}
+        empty={{ title: "No purchases yet", description: "Record a supplier purchase to add stock." }}
+        actions={(purchase) => ({
+          name: purchase.purchaseNo,
+          view: `/transactions/purchase-master/${purchase.id}`,
+          menu: [
+            { label: "View details", icon: Eye, to: `/transactions/purchase-master/${purchase.id}` },
+            { label: "Edit", icon: Pencil, to: `/transactions/purchase-master/${purchase.id}/edit` },
+            { label: "Return items", icon: Undo2, to: `/transactions/purchase-return-master/new?purchaseId=${purchase.id}` },
+            {
+              label: "Cancel purchase",
+              icon: Ban,
+              danger: true,
+              onSelect: () => {
+                setDeleteError("");
+                setSelected(purchase);
+              },
+            },
+          ],
+        })}
+      />
+      <DeleteDialog
+        open={Boolean(selected)}
+        onOpenChange={(open) => !open && !deleting && setSelected(null)}
+        onConfirm={confirmDelete}
+        itemName="purchase"
+        description="This cancels the purchase and reverses its stock receipt. Purchases with returns or insufficient stock cannot be cancelled."
+        confirmDisabled={deleting}
+        error={deleteError}
+      />
+      <Outlet />
     </div>
   );
 }

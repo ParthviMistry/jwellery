@@ -13,6 +13,15 @@ export function formatCurrency(amount, currency = "INR") {
   }).format(amount);
 }
 
+export function getInitials(name = "") {
+  return name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
+
 export function formatDate(dateStr) {
   return new Intl.DateTimeFormat("en-IN", {
     day: "numeric",

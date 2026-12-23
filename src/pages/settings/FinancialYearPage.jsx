@@ -1,16 +1,16 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useFormik } from "formik";
-import { PencilLine } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import CommonDialog from "@/components/common/CommonDialog";
 import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
+import ListActions from "@/components/common/ListActions";
+import FormDialog from "@/components/common/FormDialog";
+import { TextField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
-import SearchToolbar from "@/components/common/SearchToolbar";
+import { bindField } from "@/lib/form";
 import { useLoader } from "@/hooks/use-loader";
+import { useTableList } from "@/hooks/useTableList";
 import { useToast } from "@/hooks/use-toast";
 import {
   activateFinancialYear,
@@ -19,16 +19,12 @@ import {
   getFinancialYears,
   updateFinancialYear,
 } from "@/services/financialYears";
-import { financialYearColumns } from "@/utils/constant";
-
-const pageSize = 8;
+import { financialYearColumns, statusFilter } from "@/utils/constant";
 
 const toDateInputValue = (value) => (value ? `${value}`.slice(0, 10) : "");
 
 const FinancialYearPage = () => {
   const [financialYears, setFinancialYears] = useState([]);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -98,7 +94,7 @@ const FinancialYearPage = () => {
         setActiveDialog(null);
         setSelectedFinancialYear(null);
         resetForm();
-        setPage(1);
+        list.setPage(1);
         showToasts(
           "success",
           isEditing
@@ -136,26 +132,11 @@ const FinancialYearPage = () => {
     };
   }, []);
 
-  const filteredFinancialYears = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return financialYears;
-
-    return financialYears.filter((financialYear) =>
-      [financialYear.id, financialYear.name].some((value) =>
-        `${value ?? ""}`.toLowerCase().includes(query),
-      ),
-    );
-  }, [financialYears, search]);
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredFinancialYears.length / pageSize),
-  );
-  const currentPage = Math.min(page, totalPages);
-  const visibleFinancialYears = filteredFinancialYears.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
-  );
+  const list = useTableList({
+    rows: financialYears,
+    columns: financialYearColumns,
+    filters: [statusFilter],
+  });
 
   const openCreateDialog = () => {
     setSelectedFinancialYear(null);
@@ -234,31 +215,32 @@ const FinancialYearPage = () => {
     }
   };
 
+  const closeForm = () => {
+    setActiveDialog(null);
+    formik.resetForm();
+    setSelectedFinancialYear(null);
+  };
+
   return (
     <div className="space-y-3">
       <PageHeader
         title="Financial Year"
         subtitle="Manage financial periods and select the active year."
-      />
-
-      <SearchToolbar
-        value={search}
-        onChange={(value) => {
-          setSearch(value);
-          setPage(1);
-        }}
-        onAdd={openCreateDialog}
-        addLabel="Add financial year"
-        disabled={loading || saving || activatingId !== null}
+        action={
+          <ListActions
+            list={list}
+            exportName="financial-years"
+            addLabel="Add financial year"
+            onAdd={openCreateDialog}
+            addDisabled={loading || saving || activatingId !== null}
+          />
+        }
       />
 
       <DataTable
-        rows={visibleFinancialYears}
-        columns={financialYearColumns}
-        page={currentPage}
-        pageSize={pageSize}
-        total={filteredFinancialYears.length}
-        onPageChange={setPage}
+        list={list}
+        searchPlaceholder="Search financial years"
+        loading={loading}
         onEdit={openEditDialog}
         onDelete={(financialYear) => {
           setSelectedFinancialYear(financialYear);
@@ -268,128 +250,19 @@ const FinancialYearPage = () => {
         activateLabel="Activate financial year"
       />
 
-      <CommonDialog
-        openDialog={activeDialog === "form"}
-        setOpenDialog={(open) => {
-          if (!saving) setActiveDialog(open ? "form" : null);
-        }}
-        onClose={() => {
-          formik.resetForm();
-          setSelectedFinancialYear(null);
-        }}
-        disableClose={saving}
-        header="Financial year settings"
-        title={
-          selectedFinancialYear ? "Edit financial year" : "Add financial year"
-        }
-        subheader="Set the period dates and financial year name."
+      <FormDialog
+        open={activeDialog === "form"}
+        onClose={closeForm}
+        title={selectedFinancialYear ? "Edit financial year" : "Add financial year"}
+        description="Set the period dates and financial year name."
+        onSubmit={formik.handleSubmit}
+        saving={saving}
         initialFocusRef={nameInputRef}
-        content={
-          <form onSubmit={formik.handleSubmit}>
-            <div className="grid gap-4 py-4 md:grid-cols-2">
-              <div className="md:col-span-2">
-                <label
-                  htmlFor="financial-year-name"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Name<span className="ml-1 text-destructive">*</span>
-                </label>
-                <Input
-                  id="financial-year-name"
-                  ref={nameInputRef}
-                  name="name"
-                  value={formik.values.name}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  aria-invalid={Boolean(
-                    formik.touched.name && formik.errors.name,
-                  )}
-                  placeholder="e.g. FY 2026-27"
-                  maxLength={100}
-                  disabled={saving}
-                />
-                {formik.touched.name && formik.errors.name && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.name}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="financial-year-start-date"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Start Date<span className="ml-1 text-destructive">*</span>
-                </label>
-                <Input
-                  id="financial-year-start-date"
-                  type="date"
-                  name="startDate"
-                  value={formik.values.startDate}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  aria-invalid={Boolean(
-                    formik.touched.startDate && formik.errors.startDate,
-                  )}
-                  disabled={saving}
-                />
-                {formik.touched.startDate && formik.errors.startDate && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.startDate}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="financial-year-end-date"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  End Date<span className="ml-1 text-destructive">*</span>
-                </label>
-                <Input
-                  id="financial-year-end-date"
-                  type="date"
-                  name="endDate"
-                  value={formik.values.endDate}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  aria-invalid={Boolean(
-                    formik.touched.endDate && formik.errors.endDate,
-                  )}
-                  min={formik.values.startDate || undefined}
-                  disabled={saving}
-                />
-                {formik.touched.endDate && formik.errors.endDate && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.endDate}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={saving}
-                onClick={() => {
-                  setActiveDialog(null);
-                  formik.resetForm();
-                  setSelectedFinancialYear(null);
-                }}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={saving} className="gap-2">
-                <PencilLine className="h-4 w-4" />
-                {saving ? "Saving..." : "Save"}
-              </Button>
-            </DialogFooter>
-          </form>
-        }
-      />
+      >
+        <TextField ref={nameInputRef} id="financial-year-name" label="Name" required className="md:col-span-2" placeholder="e.g. FY 2026-27" maxLength={100} disabled={saving} {...bindField(formik, "name")} />
+        <TextField id="financial-year-start-date" label="Start Date" required type="date" disabled={saving} {...bindField(formik, "startDate")} />
+        <TextField id="financial-year-end-date" label="End Date" required type="date" min={formik.values.startDate || undefined} disabled={saving} {...bindField(formik, "endDate")} />
+      </FormDialog>
 
       <DeleteDialog
         open={activeDialog === "delete"}

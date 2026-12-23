@@ -1,8 +1,7 @@
 import React from "react";
-import { Plus, Search, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import IconButton from "@/components/common/IconButton";
+import SearchField from "@/components/common/SearchField";
 
 const SearchToolbar = ({
   value = "",
@@ -15,40 +14,19 @@ const SearchToolbar = ({
   onClear,
   isAllowedToAdd = true,
 }) => {
-  const handleChange = (event) => {
-    onChange?.(event.target.value);
-  };
-
-  const handleClear = () => {
-    onChange?.("");
-    onClear?.();
+  const handleChange = (next) => {
+    onChange?.(next);
+    if (!next) onClear?.();
   };
 
   const searchField = (
-    <div className={`relative ${onAdd ? "w-full md:max-w-sm" : className}`}>
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-
-      <Input
-        value={value}
-        onChange={handleChange}
-        placeholder={placeholder}
-        disabled={disabled}
-        className={value && !onAdd ? "pl-9 pr-9" : "pl-9"}
-      />
-
-      {value && !onAdd && (
-        <div className="absolute right-1 top-1/2 -translate-y-1/2">
-          <IconButton
-            icon={<X className="h-4 w-4" />}
-            tooltip="Clear"
-            size="icon-sm"
-            variant="ghost"
-            onClick={handleClear}
-            disabled={disabled}
-          />
-        </div>
-      )}
-    </div>
+    <SearchField
+      value={value}
+      onChange={handleChange}
+      placeholder={placeholder}
+      disabled={disabled}
+      className={onAdd ? "w-full md:max-w-sm" : className}
+    />
   );
 
   if (!onAdd) {

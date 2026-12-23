@@ -28,6 +28,8 @@ const SheetContent = React.forwardRef(({ className, children, side = "left", ...
         "fixed z-50 h-full w-72 bg-ink text-white shadow-panel transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-300",
         side === "left" &&
           "inset-y-0 left-0 data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
+        side === "right" &&
+          "inset-y-0 right-0 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
         className
       )}
       {...props}
@@ -38,4 +40,7 @@ const SheetContent = React.forwardRef(({ className, children, side = "left", ...
 ));
 SheetContent.displayName = "SheetContent";
 
-export { Sheet, SheetTrigger, SheetClose, SheetContent, SheetOverlay };
+const SheetTitle = DialogPrimitive.Title;
+const SheetDescription = DialogPrimitive.Description;
+
+export { Sheet, SheetTrigger, SheetClose, SheetContent, SheetOverlay, SheetTitle, SheetDescription };

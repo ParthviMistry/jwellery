@@ -97,6 +97,7 @@ import SearchToolbar from "@/components/common/SearchToolbar";
 import PageHeader from "@/components/common/PageHeader";
 import StatCard from "@/components/common/StatCard";
 import DataTable from "@/components/common/DataTable";
+import { useTableList } from "@/hooks/useTableList";
 import DeleteDialog from "@/components/common/DeleteDialog";
 
 const sections = [
@@ -190,6 +191,17 @@ const ComponentPage = () => {
       stock: 0,
     },
   ];
+
+  const productList = useTableList({
+    rows: tableData,
+    columns: [
+      { id: "name", name: "Product" },
+      { id: "sku", name: "SKU" },
+      { id: "status", name: "Status" },
+      { id: "stock", name: "Stock", align: "right" },
+    ],
+    filters: [{ id: "status", label: "Status", value: (row) => row.status }],
+  });
 
   const filteredRows = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -973,28 +985,7 @@ const ComponentPage = () => {
                   title="DataTable"
                   description="Application-level DataTable wrapper."
                 >
-                  <DataTable
-                    rows={filteredRows}
-                    total={filteredRows.length}
-                    columns={[
-                      {
-                        accessorKey: "name",
-                        header: "Product",
-                      },
-                      {
-                        accessorKey: "sku",
-                        header: "SKU",
-                      },
-                      {
-                        accessorKey: "status",
-                        header: "Status",
-                      },
-                      {
-                        accessorKey: "stock",
-                        header: "Stock",
-                      },
-                    ]}
-                  />
+                  <DataTable list={productList} searchPlaceholder="Search products" />
                 </Demo>
               </div>
             </section>

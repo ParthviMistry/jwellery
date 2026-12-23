@@ -1,56 +1,120 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
+import { Pencil, Undo2 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Pencil, Plus } from "lucide-react";
-import PageHeader from "@/components/common/PageHeader";
+import DetailPanel, { DetailItems, DetailList, DetailSection } from "@/components/common/DetailPanel";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatCurrency } from "@/lib/utils";
-import { getApiError, getPurchase, getPurchaseReturns } from "@/services/purchases";
+import { useRecord } from "@/hooks/useRecord";
+import { formatCurrency, formatDate } from "@/lib/utils";
+import { getPurchase, getPurchaseReturns } from "@/services/purchases";
+import { getPaymentStatus, paymentVariants } from "@/utils/constant";
+
+async function loadPurchase(id) {
+  const purchase = await getPurchase(id);
+  const related = await getPurchaseReturns({ search: purchase.purchaseNo, pageNumber: 1, pageSize: 100 });
+  return { purchase, returns: related.items || [] };
+}
+
+function PurchaseBody({ purchase, returns }) {
+  const due = Math.max(0, purchase.totalAmount - purchase.paidAmount);
+  const paidShare = purchase.totalAmount > 0 ? Math.min(100, (purchase.paidAmount / purchase.totalAmount) * 100) : 0;
+
+  return (
+    <>
+      <DetailSection title="Items">
+        <DetailItems
+          items={purchase.details.map((line) => ({
+            id: line.id,
+            name: line.productName,
+            note: line.productSku,
+            quantity: line.quantity,
+            price: formatCurrency(line.unitPrice),
+            amount: formatCurrency(line.totalAmount),
+            extra: `Discount ${formatCurrency(line.discountAmount)} (${line.discountPercentage}%), tax ${formatCurrency(line.taxAmount)}. ${line.remainingReturnableQuantity} can be returned.`,
+          }))}
+        />
+      </DetailSection>
+
+      <DetailSection title="Bill">
+        <div aria-hidden="true" className="mb-3 h-2 overflow-hidden rounded-full bg-foreground/10">
+          <div className="h-full bg-success" style={{ width: `${paidShare}%` }} />
+        </div>
+        <DetailList
+          single
+          rows={[
+            ["Subtotal", formatCurrency(purchase.subTotal)],
+            ["Discount", formatCurrency(-purchase.discountAmount)],
+            ["Tax", formatCurrency(purchase.taxAmount)],
+            ["Round-off", formatCurrency(purchase.roundOff)],
+            ["Total", formatCurrency(purchase.totalAmount), true],
+            ["Paid", formatCurrency(purchase.paidAmount)],
+            ["Balance due", formatCurrency(due)],
+          ]}
+        />
+      </DetailSection>
+
+      <DetailSection title="Payment and notes">
+        <DetailList
+          single
+          rows={[
+            ["Supplier invoice", purchase.invoiceNo],
+            ["Payment method", purchase.paymentMethod],
+            ["Reference", purchase.paymentDescription],
+            ["Remarks", purchase.remarks],
+          ]}
+        />
+      </DetailSection>
+
+      <DetailSection title="Purchase returns">
+        {returns.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No returns recorded.</p>
+        ) : (
+          <ul className="divide-y divide-border border-y border-border text-[13px]">
+            {returns.map((item) => (
+              <li key={item.id} className="flex items-center justify-between gap-4 py-2.5">
+                <span>
+                  <Link className="font-medium text-primary hover:underline" to={`/transactions/purchase-return-master/${item.id}`}>
+                    {item.purchaseReturnNo}
+                  </Link>
+                  <span className="block text-xs text-muted-foreground">{formatDate(item.returnDate)}</span>
+                </span>
+                <span className="font-semibold tabular-nums">{formatCurrency(item.totalAmount)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </DetailSection>
+    </>
+  );
+}
 
 export default function PurchaseDetail() {
   const { id } = useParams();
-  const [purchase, setPurchase] = useState(null);
-  const [returns, setReturns] = useState([]);
-  const [error, setError] = useState("");
+  const { record, error, retry } = useRecord(loadPurchase, id);
+  const purchase = record?.purchase;
+  const canEdit = record?.returns.length === 0;
+  const canReturn = purchase?.details.some((line) => line.remainingReturnableQuantity > 0);
 
-  useEffect(() => {
-    getPurchase(id)
-      .then(async (record) => {
-        setPurchase(record);
-        const related = await getPurchaseReturns({ search: record.purchaseNo, pageNumber: 1, pageSize: 100 });
-        setReturns(related.items || []);
-      })
-      .catch((requestError) => setError(getApiError(requestError)));
-  }, [id]);
-
-  if (error) return <p role="alert" className="p-4 text-sm text-destructive">{error}</p>;
-  if (!purchase) return <p className="p-4 text-sm text-muted-foreground">Loading purchase…</p>;
-
-  return <div className="space-y-4">
-    <Button variant="ghost" asChild><Link to="/transactions/purchase-master"><ArrowLeft className="mr-2 h-4 w-4" />Back to purchases</Link></Button>
-    <PageHeader title={purchase.purchaseNo} subtitle={`Supplier: ${purchase.supplierName} · ${new Date(purchase.purchaseDate).toLocaleDateString()}`} />
-    <div className="flex justify-end gap-2">
-      {returns.length === 0 && <Button variant="outline" asChild><Link to={`/transactions/purchase-master/${id}/edit`}><Pencil className="mr-2 h-4 w-4" />Edit</Link></Button>}
-      {purchase.details.some((line) => line.remainingReturnableQuantity > 0) && <Button variant="gold" asChild><Link to={`/transactions/purchase-return-master/new?purchaseId=${id}`}><Plus className="mr-2 h-4 w-4" />Create return</Link></Button>}
-    </div>
-    <Card><CardHeader><CardTitle>Purchase items</CardTitle></CardHeader><CardContent className="p-0">
-      <Table><TableHeader><TableRow><TableHead>Product</TableHead><TableHead>Quantity</TableHead><TableHead>Unit price</TableHead><TableHead>Subtotal</TableHead><TableHead>Discount</TableHead><TableHead>Tax</TableHead><TableHead>Total</TableHead><TableHead>Remaining returnable</TableHead></TableRow></TableHeader>
-        <TableBody>{purchase.details.map((line) => <TableRow key={line.id}><TableCell>{line.productName}<div className="text-xs text-muted-foreground">{line.productSku}</div></TableCell><TableCell>{line.quantity}</TableCell><TableCell>{formatCurrency(line.unitPrice)}</TableCell><TableCell>{formatCurrency(line.subTotal)}</TableCell><TableCell>{formatCurrency(line.discountAmount)} ({line.discountPercentage}%)</TableCell><TableCell>{formatCurrency(line.taxAmount)}</TableCell><TableCell>{formatCurrency(line.totalAmount)}</TableCell><TableCell>{line.remainingReturnableQuantity}</TableCell></TableRow>)}</TableBody>
-      </Table>
-    </CardContent></Card>
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Card><CardHeader><CardTitle>Payment and notes</CardTitle></CardHeader><CardContent className="space-y-2 text-sm"><p><b>Supplier invoice:</b> {purchase.invoiceNo || "—"}</p><p><b>Payment:</b> {purchase.paymentMethod || "—"}</p><p><b>Reference:</b> {purchase.paymentDescription || "—"}</p><p><b>Remarks:</b> {purchase.remarks || "—"}</p></CardContent></Card>
-      <Card><CardHeader><CardTitle>Bill summary</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">
-        <Summary label="Subtotal" value={purchase.subTotal} /><Summary label="Discount" value={-purchase.discountAmount} /><Summary label="Tax" value={purchase.taxAmount} /><Summary label="Round-off" value={purchase.roundOff} /><Summary label="Total" value={purchase.totalAmount} strong /><Summary label="Paid" value={purchase.paidAmount} />
-      </CardContent></Card>
-    </div>
-    <Card><CardHeader><CardTitle>Related purchase returns</CardTitle></CardHeader><CardContent className="space-y-2">
-      {returns.length ? returns.map((item) => <Link className="flex justify-between rounded-md border p-3 text-sm hover:bg-muted" key={item.id} to={`/transactions/purchase-return-master/${item.id}`}><span>{item.purchaseReturnNo} · {new Date(item.returnDate).toLocaleDateString()}</span><span>{formatCurrency(item.totalAmount)}</span></Link>) : <p className="text-sm text-muted-foreground">No returns recorded.</p>}
-    </CardContent></Card>
-  </div>;
-}
-
-function Summary({ label, value, strong = false }) {
-  return <div className={`flex justify-between border-t border-border pt-2 ${strong ? "font-semibold" : ""}`}><span>{label}</span><span>{formatCurrency(value)}</span></div>;
+  return (
+    <DetailPanel
+      title={purchase?.purchaseNo}
+      subtitle={purchase && `${purchase.supplierName}, ${formatDate(purchase.purchaseDate)}`}
+      badges={purchase && <Badge variant={paymentVariants[getPaymentStatus(purchase)]}>{getPaymentStatus(purchase)}</Badge>}
+      loading={!record}
+      error={error}
+      onRetry={retry}
+      actions={(canEdit || canReturn) && (
+        <>
+          {canReturn && (
+            <Button asChild><Link to={`/transactions/purchase-return-master/new?purchaseId=${id}`}><Undo2 /> Create return</Link></Button>
+          )}
+          {canEdit && (
+            <Button variant="outline" asChild><Link to={`/transactions/purchase-master/${id}/edit`}><Pencil /> Edit</Link></Button>
+          )}
+        </>
+      )}
+    >
+      {record && <PurchaseBody {...record} />}
+    </DetailPanel>
+  );
 }

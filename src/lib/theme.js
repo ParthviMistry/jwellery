@@ -19,6 +19,8 @@ const semanticTokenMap = {
   "--destructive-foreground": "--brand-destructive-foreground",
   "--success": "--brand-success",
   "--success-foreground": "--brand-success-foreground",
+  "--warning": "--brand-warning",
+  "--warning-soft": "--brand-warning-soft",
   "--border": "--brand-border",
   "--input": "--brand-input",
   "--ring": "--brand-ring",
@@ -42,6 +44,9 @@ const semanticTokenMap = {
 export function applyClientTheme(clientId) {
   const theme = getClientTheme(clientId);
   const root = document.documentElement;
+
+  // Drop the previous theme's values so optional tokens fall back to index.css.
+  Object.values(semanticTokenMap).forEach((token) => root.style.removeProperty(token));
 
   Object.entries(theme.cssVars).forEach(([key, value]) => {
     root.style.setProperty(key, value);

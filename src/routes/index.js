@@ -41,6 +41,7 @@ import ReportsPage from "@/pages/reports/ReportsPage";
 import UIComponentsShowcase from "@/pages/settings/UIComponentsShowcase";
 import UIComponents from "@/pages/UIComponents";
 
+// A child ":id" route is a details panel that opens over its list.
 export const appRoutes = [
   {
     path: "/login",
@@ -51,15 +52,28 @@ export const appRoutes = [
     element: createElement(AdminLayout),
     children: [
       { path: "", element: createElement(Dashboard) },
-      { path: "products", element: createElement(Products) },
+      {
+        path: "products",
+        element: createElement(Products),
+        children: [{ path: ":id", element: createElement(ProductDetail) }],
+      },
       { path: "products/new", element: createElement(ProductForm) },
-      { path: "products/:id", element: createElement(ProductDetail) },
       { path: "products/:id/edit", element: createElement(ProductForm) },
-      { path: "orders", element: createElement(Orders) },
-      { path: "orders/:id", element: createElement(OrderDetail) },
-      { path: "customers", element: createElement(Customers) },
-      { path: "customers/:id", element: createElement(CustomerDetail) },
-      { path: "inventory", element: createElement(Inventory) },
+      {
+        path: "orders",
+        element: createElement(Orders),
+        children: [{ path: ":id", element: createElement(OrderDetail) }],
+      },
+      {
+        path: "customers",
+        element: createElement(Customers),
+        children: [{ path: ":id", element: createElement(CustomerDetail) }],
+      },
+      {
+        path: "inventory",
+        element: createElement(Inventory),
+        children: [{ path: ":id", element: createElement(ProductDetail) }],
+      },
       { path: "coupons", element: createElement(Coupons) },
       { path: "settings", element: createElement(Settings) },
       {
@@ -104,6 +118,7 @@ export const appRoutes = [
       {
         path: "transactions/purchase-master",
         element: createElement(PurchaseMasterPage),
+        children: [{ path: ":id", element: createElement(PurchaseDetail) }],
       },
       {
         path: "transactions/purchase-master/new",
@@ -114,20 +129,13 @@ export const appRoutes = [
         element: createElement(PurchaseForm),
       },
       {
-        path: "transactions/purchase-master/:id",
-        element: createElement(PurchaseDetail),
-      },
-      {
         path: "transactions/purchase-return-master",
         element: createElement(PurchaseReturnMasterPage),
+        children: [{ path: ":id", element: createElement(PurchaseReturnDetail) }],
       },
       {
         path: "transactions/purchase-return-master/new",
         element: createElement(PurchaseReturnForm),
-      },
-      {
-        path: "transactions/purchase-return-master/:id",
-        element: createElement(PurchaseReturnDetail),
       },
       {
         path: "transactions/sales-master",

@@ -1,241 +1,183 @@
 import React, { useState } from "react";
-import { Plus, Copy } from "lucide-react";
+import { Copy } from "lucide-react";
+import { toast } from "sonner";
+import DataTable from "@/components/common/DataTable";
+import DeleteDialog from "@/components/common/DeleteDialog";
+import ListActions from "@/components/common/ListActions";
+import FormDialog from "@/components/common/FormDialog";
+import { SelectField, TextField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell,
-} from "@/components/ui/table";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { coupons as initialCoupons } from "@/data/mockData";
+import { useTableList } from "@/hooks/useTableList";
+import { validateFields } from "@/lib/form";
 import { formatDate, formatCurrency } from "@/lib/utils";
+
+const emptyForm = { code: "", type: "Percentage", value: "", minOrder: "", expiry: "" };
+const statusVariants = { Active: "success", Expired: "destructive", Paused: "secondary" };
+
+const getOffer = (coupon) =>
+  coupon.type === "Percentage" ? `${coupon.value}% off` : `${formatCurrency(coupon.value)} off`;
+
+async function copyCode(code) {
+  try {
+    await navigator.clipboard.writeText(code);
+    toast.success(`${code} copied`);
+  } catch {
+    toast.error("Couldn't copy. Your browser blocked clipboard access.");
+  }
+}
+
+const columns = [
+  {
+    id: "code",
+    name: "Code",
+    render: (coupon) => (
+      <button
+        type="button"
+        className="flex items-center gap-1.5 rounded font-medium hover:text-gold-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        onClick={() => copyCode(coupon.code)}
+        title="Copy code"
+      >
+        {coupon.code} <Copy aria-hidden="true" className="h-3 w-3 text-muted-foreground" />
+      </button>
+    ),
+  },
+  { id: "offer", name: "Offer", value: getOffer },
+  {
+    id: "minOrder",
+    name: "Minimum order",
+    align: "right",
+    render: (coupon) => (coupon.minOrder ? formatCurrency(coupon.minOrder) : "—"),
+  },
+  {
+    id: "uses",
+    name: "Used",
+    align: "right",
+    render: (coupon) => `${coupon.uses}${coupon.limit ? ` of ${coupon.limit}` : ""}`,
+  },
+  { id: "expiry", name: "Valid to", render: (coupon) => (coupon.expiry ? formatDate(coupon.expiry) : "—") },
+  { id: "status", name: "Status", render: (coupon) => <Badge variant={statusVariants[coupon.status]}>{coupon.status}</Badge> },
+];
+
+const filters = [
+  { id: "type", label: "Type", value: (coupon) => coupon.type, options: ["Percentage", "Flat"] },
+  { id: "status", label: "Status", value: (coupon) => coupon.status, options: Object.keys(statusVariants) },
+];
 
 export default function Coupons() {
   const [coupons, setCoupons] = useState(initialCoupons);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({
-    code: "",
-    type: "Percentage",
-    value: "",
-    minOrder: "",
-    expiry: "",
-  });
+  const [form, setForm] = useState(emptyForm);
+  const [errors, setErrors] = useState({});
+  const [editing, setEditing] = useState(null);
+  const [couponToDelete, setCouponToDelete] = useState(null);
+  const list = useTableList({ rows: coupons, columns, filters });
 
   function update(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }));
+    setErrors((prev) => ({ ...prev, [field]: undefined }));
   }
 
-  function handleCreate(e) {
+  function openForm(coupon) {
+    setEditing(coupon);
+    setErrors({});
+    setForm(coupon
+      ? { code: coupon.code, type: coupon.type, value: coupon.value, minOrder: coupon.minOrder || "", expiry: coupon.expiry }
+      : emptyForm);
+    setOpen(true);
+  }
+
+  function handleSave(e) {
     e.preventDefault();
-    setCoupons((prev) => [
-      {
-        id: `CPN-${String(prev.length + 1).padStart(2, "0")}`,
-        code: form.code.toUpperCase(),
-        type: form.type,
-        value: Number(form.value),
-        minOrder: Number(form.minOrder) || 0,
-        uses: 0,
-        limit: null,
-        expiry: form.expiry,
-        status: "Active",
-      },
-      ...prev,
-    ]);
-    setForm({
-      code: "",
-      type: "Percentage",
-      value: "",
-      minOrder: "",
-      expiry: "",
-    });
+    const fieldErrors = validateFields(
+      [
+        { key: "code", label: "Coupon code", required: true },
+        { key: "value", label: "Discount", required: true, type: "number" },
+        { key: "minOrder", label: "Minimum order", type: "number" },
+        { key: "expiry", label: "Expiry date", required: true },
+      ],
+      form,
+    );
+    if (form.type === "Percentage" && Number(form.value) > 100) fieldErrors.value = "Percent off can't be more than 100.";
+    setErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length > 0) return;
+
+    const details = {
+      code: form.code.trim().toUpperCase(),
+      type: form.type,
+      value: Number(form.value),
+      minOrder: Number(form.minOrder) || 0,
+      expiry: form.expiry,
+    };
+    setCoupons((prev) => editing
+      ? prev.map((coupon) => (coupon.id === editing.id ? { ...coupon, ...details } : coupon))
+      : [{ id: `CPN-${Date.now()}`, ...details, uses: 0, limit: null, status: "Active" }, ...prev]);
+    toast.success(`${details.code} ${editing ? "updated" : "created"}`);
     setOpen(false);
+  }
+
+  function handleDelete() {
+    setCoupons((prev) => prev.filter((coupon) => coupon.id !== couponToDelete.id));
+    toast.success(`${couponToDelete.code} deleted`);
+    setCouponToDelete(null);
   }
 
   return (
     <div className="space-y-4">
       <PageHeader
         title="Coupons"
-        subtitle={`${coupons.length} coupons`}
-        action={
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button variant="gold">
-              <Plus className="h-4 w-4" /> Create coupon
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <form onSubmit={handleCreate} className="space-y-4">
-              <DialogHeader>
-                <DialogTitle>Create coupon</DialogTitle>
-                <DialogDescription>
-                  Set up a new discount code for your storefront.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-1.5">
-                <Label htmlFor="code">Coupon code</Label>
-                <Input
-                  id="code"
-                  required
-                  value={form.code}
-                  onChange={(e) => update("code", e.target.value)}
-                  placeholder="SUMMER20"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label>Discount type</Label>
-                  <Select
-                    value={form.type}
-                    onValueChange={(v) => update("type", v)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Percentage">Percentage</SelectItem>
-                      <SelectItem value="Flat">Flat amount</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="value">
-                    {form.type === "Percentage"
-                      ? "Percent off"
-                      : "Amount off (₹)"}
-                  </Label>
-                  <Input
-                    id="value"
-                    type="number"
-                    min="0"
-                    required
-                    value={form.value}
-                    onChange={(e) => update("value", e.target.value)}
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="minOrder">Minimum order (₹)</Label>
-                  <Input
-                    id="minOrder"
-                    type="number"
-                    min="0"
-                    value={form.minOrder}
-                    onChange={(e) => update("minOrder", e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="expiry">Expiry date</Label>
-                  <Input
-                    id="expiry"
-                    type="date"
-                    required
-                    value={form.expiry}
-                    onChange={(e) => update("expiry", e.target.value)}
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" variant="gold">
-                  Create coupon
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-        }
+        subtitle="Discount codes for your storefront."
+        action={<ListActions list={list} exportName="coupons" addLabel="Add coupon" onAdd={() => openForm(null)} />}
       />
 
-      <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Code</TableHead>
-                <TableHead>Discount</TableHead>
-                <TableHead>Min. order</TableHead>
-                <TableHead>Usage</TableHead>
-                <TableHead>Expiry</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {coupons.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell>
-                    <button
-                      className="flex items-center gap-1.5 font-mono text-sm font-medium hover:text-gold-deep"
-                      onClick={() => navigator.clipboard?.writeText(c.code)}
-                      title="Copy code"
-                    >
-                      {c.code}{" "}
-                      <Copy className="h-3 w-3 text-muted-foreground" />
-                    </button>
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {c.type === "Percentage"
-                      ? `${c.value}%`
-                      : formatCurrency(c.value)}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {c.minOrder ? formatCurrency(c.minOrder) : "—"}
-                  </TableCell>
-                  <TableCell className="text-sm tabular-nums">
-                    {c.uses}
-                    {c.limit ? ` / ${c.limit}` : ""}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {formatDate(c.expiry)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={
-                        {
-                          Active: "success",
-                          Expired: "destructive",
-                          Paused: "secondary",
-                        }[c.status]
-                      }
-                    >
-                      {c.status}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <DataTable
+        list={list}
+        searchPlaceholder="Search coupons"
+        actions={(coupon) => ({
+          name: coupon.code,
+          edit: () => openForm(coupon),
+          onDelete: () => setCouponToDelete(coupon),
+        })}
+      />
+
+      <FormDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={editing ? "Edit coupon" : "Add coupon"}
+        description="Set the discount, minimum order and expiry date."
+        onSubmit={handleSave}
+        submitLabel="Save coupon"
+      >
+        <TextField id="code" label="Coupon code" required className="md:col-span-2" placeholder="SUMMER20" error={errors.code} value={form.code} onChange={(e) => update("code", e.target.value)} />
+        <SelectField
+          id="type"
+          label="Discount type"
+          required
+          options={[{ value: "Percentage", label: "Percentage" }, { value: "Flat", label: "Flat amount" }]}
+          value={form.type}
+          onChange={(value) => update("type", value)}
+        />
+        <TextField
+          id="value"
+          label={form.type === "Percentage" ? "Percent off" : "Amount off (₹)"}
+          required
+          type="number"
+          min="0"
+          error={errors.value}
+          value={form.value}
+          onChange={(e) => update("value", e.target.value)}
+        />
+        <TextField id="minOrder" label="Minimum order (₹)" type="number" min="0" error={errors.minOrder} value={form.minOrder} onChange={(e) => update("minOrder", e.target.value)} />
+        <TextField id="expiry" label="Expiry date" required type="date" error={errors.expiry} value={form.expiry} onChange={(e) => update("expiry", e.target.value)} />
+      </FormDialog>
+
+      <DeleteDialog
+        open={Boolean(couponToDelete)}
+        onOpenChange={(next) => !next && setCouponToDelete(null)}
+        onConfirm={handleDelete}
+        itemName="coupon"
+      />
     </div>
   );
 }

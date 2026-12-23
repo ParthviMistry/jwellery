@@ -1,127 +1,65 @@
-import React, { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Search, Eye } from "lucide-react";
+import React from "react";
+import { Link, Outlet } from "react-router-dom";
+import DataTable from "@/components/common/DataTable";
+import ListActions from "@/components/common/ListActions";
 import PageHeader from "@/components/common/PageHeader";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell,
-} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 import { customers } from "@/data/mockData";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { useTableList } from "@/hooks/useTableList";
+import { formatCurrency, getInitials } from "@/lib/utils";
+import { tierVariants } from "@/utils/constant";
 
-const tierVariant = {
-  Platinum: "gold",
-  Gold: "gold",
-  Silver: "secondary",
-  New: "outline",
-};
+const columns = [
+  {
+    id: "name",
+    name: "Name",
+    render: (customer) => (
+      <div className="flex items-center gap-3">
+        <Avatar className="h-8 w-8">
+          <AvatarFallback>{getInitials(customer.name)}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-0">
+          <Link to={`/customers/${customer.id}`} className="font-medium text-primary hover:underline">{customer.name}</Link>
+          <p className="text-xs font-normal text-muted-foreground">{customer.email}</p>
+        </div>
+      </div>
+    ),
+  },
+  { id: "email", name: "Email", exportOnly: true },
+  { id: "phone", name: "Phone", cellClassName: "whitespace-nowrap" },
+  { id: "location", name: "City" },
+  { id: "orders", name: "Orders", align: "right" },
+  {
+    id: "totalSpent",
+    name: "Lifetime value",
+    align: "right",
+    render: (customer) => <span className="font-medium">{formatCurrency(customer.totalSpent)}</span>,
+  },
+  { id: "tier", name: "Tier", render: (customer) => <Badge variant={tierVariants[customer.tier]}>{customer.tier}</Badge> },
+];
 
-function initials(name) {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
+const filters = [
+  { id: "city", label: "City", value: (customer) => customer.location },
+  { id: "tier", label: "Tier", value: (customer) => customer.tier, options: Object.keys(tierVariants) },
+];
 
 export default function Customers() {
-  const [query, setQuery] = useState("");
-
-  const filtered = useMemo(
-    () =>
-      customers.filter(
-        (c) =>
-          c.name.toLowerCase().includes(query.toLowerCase()) ||
-          c.email.toLowerCase().includes(query.toLowerCase()),
-      ),
-    [query],
-  );
+  const list = useTableList({ rows: customers, columns, filters });
 
   return (
     <div className="space-y-4">
       <PageHeader
         title="Customers"
-        subtitle={`${filtered.length} of ${customers.length} customers`}
+        subtitle="Contact details, order history and lifetime value."
+        action={<ListActions list={list} exportName="customers" />}
       />
-
-      <Card>
-        <CardContent className="p-4">
-          <div className="relative max-w-sm">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Search by name or email…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="pl-8"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Customer</TableHead>
-                <TableHead className="hidden sm:table-cell">Location</TableHead>
-                <TableHead>Orders</TableHead>
-                <TableHead>Total spent</TableHead>
-                <TableHead>Tier</TableHead>
-                <TableHead className="w-10" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Avatar className="h-8 w-8">
-                        <AvatarFallback>{initials(c.name)}</AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{c.name}</p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {c.email}
-                        </p>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="hidden text-sm text-muted-foreground sm:table-cell">
-                    {c.location}
-                  </TableCell>
-                  <TableCell className="text-sm tabular-nums">
-                    {c.orders}
-                  </TableCell>
-                  <TableCell className="text-sm font-medium tabular-nums">
-                    {formatCurrency(c.totalSpent)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={tierVariant[c.tier]}>{c.tier}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Button variant="ghost" size="icon" asChild>
-                      <Link to={`/customers/${c.id}`} aria-label={`View ${c.name}`}>
-                        <Eye className="h-4 w-4" />
-                      </Link>
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <DataTable
+        list={list}
+        searchPlaceholder="Search customers"
+        actions={(customer) => ({ view: `/customers/${customer.id}` })}
+      />
+      <Outlet />
     </div>
   );
 }

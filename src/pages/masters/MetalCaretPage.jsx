@@ -3,7 +3,7 @@ import MasterPage from "@/components/common/MasterPage";
 import { metalCaret } from "@/data/mock/metalCaret";
 
 const columns = [
-  { key: "id", title: "ID" },
+  { key: "id", title: "ID", exportOnly: true },
   { key: "name", title: "Name" },
   { key: "purity", title: "Purity" },
 ];
@@ -22,7 +22,6 @@ export default function MetalCaretPage() {
       initialData={metalCaret}
       columns={columns}
       formFields={formFields}
-      pageSize={8}
     />
   );
 }

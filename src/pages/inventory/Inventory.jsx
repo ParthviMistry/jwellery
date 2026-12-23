@@ -1,47 +1,95 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, PackageCheck, Search } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { AlertTriangle, Boxes, CircleX, PackageCheck } from "lucide-react";
+import { Link, Outlet } from "react-router-dom";
+import DataTable from "@/components/common/DataTable";
+import KpiStrip from "@/components/common/KpiStrip";
+import ListActions from "@/components/common/ListActions";
 import PageHeader from "@/components/common/PageHeader";
-import StatCard from "@/components/common/StatCard";
+import ProductThumbnail from "@/components/common/ProductThumbnail";
+import StockLevel, { getStockStatus, stockStatuses } from "@/components/common/StockLevel";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import { useTableList } from "@/hooks/useTableList";
+import { formatCurrency } from "@/lib/utils";
 import { getApiError, getProducts } from "@/services/purchases";
 
-function deriveStatus(stock) {
-  if (stock <= 0) return "Out of Stock";
-  if (stock <= 5) return "Low Stock";
-  return "Active";
-}
+const stockVariants = { "In stock": "success", "Low stock": "warning", "Out of stock": "destructive" };
+const getStatus = (product) => getStockStatus(product.stockQuantity);
+const getValue = (product) => Math.max(0, product.stockQuantity) * (product.price ?? product.unitPrice ?? 0);
+
+const columns = [
+  { id: "image", name: "Image", image: true, render: (product) => <ProductThumbnail product={product} /> },
+  {
+    id: "name",
+    name: "Product",
+    render: (product) => (
+      <Link to={`/inventory/${product.id}`} className="font-medium text-primary hover:underline">{product.name}</Link>
+    ),
+  },
+  { id: "sku", name: "SKU", cellClassName: "whitespace-nowrap" },
+  { id: "category", name: "Category" },
+  { id: "stockQuantity", name: "On hand", render: (product) => <StockLevel quantity={product.stockQuantity} /> },
+  { id: "stockValue", name: "Stock value", align: "right", value: getValue, render: (product) => formatCurrency(getValue(product)) },
+  { id: "status", name: "Status", value: getStatus, render: (product) => <Badge variant={stockVariants[getStatus(product)]}>{getStatus(product)}</Badge> },
+];
+
+const filters = [
+  { id: "category", label: "Category", value: (product) => product.category },
+  { id: "status", label: "Status", value: getStatus, options: stockStatuses },
+];
 
 export default function Inventory() {
   const [products, setProducts] = useState([]);
-  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  useEffect(() => {
-    getProducts().then(setProducts).catch((requestError) => setError(getApiError(requestError))).finally(() => setLoading(false));
-  }, []);
-  const filtered = useMemo(() => products.filter((product) => `${product.name} ${product.sku}`.toLowerCase().includes(search.trim().toLowerCase())), [products, search]);
-  const lowStock = products.filter((product) => product.stockQuantity > 0 && product.stockQuantity <= 5).length;
-  const outOfStock = products.filter((product) => product.stockQuantity <= 0).length;
+  const [attempt, setAttempt] = useState(0);
 
-  return <div className="space-y-4">
-    <PageHeader title="Inventory" subtitle="Stock levels across your catalog." />
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      <StatCard label="Total SKUs" value={products.length} icon={PackageCheck} />
-      <StatCard label="Low stock" value={lowStock} icon={AlertTriangle} positive={false} />
-      <StatCard label="Out of stock" value={outOfStock} icon={AlertTriangle} positive={false} />
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    getProducts()
+      .then((result) => active && setProducts(result))
+      .catch((requestError) => active && setError(getApiError(requestError)))
+      .finally(() => active && setLoading(false));
+    return () => { active = false; };
+  }, [attempt]);
+
+  const list = useTableList({ rows: products, columns, filters });
+
+  const known = !loading && !error;
+  const show = (value) => (known ? value.toLocaleString("en-IN") : "—");
+  const countOf = (status) => products.filter((product) => getStatus(product) === status).length;
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="Inventory"
+        subtitle="Stock levels across your catalog."
+        action={<ListActions list={list} exportName="inventory" addLabel="Add product" addTo="/products/new" />}
+      />
+      <KpiStrip
+        items={[
+          { label: "Products", value: show(products.length), icon: Boxes },
+          {
+            label: "Units in stock",
+            value: show(products.reduce((sum, product) => sum + Math.max(0, product.stockQuantity), 0)),
+            icon: PackageCheck,
+          },
+          { label: "Low stock", value: show(countOf("Low stock")), icon: AlertTriangle },
+          { label: "Out of stock", value: show(countOf("Out of stock")), icon: CircleX },
+        ]}
+      />
+      <DataTable
+        list={list}
+        searchPlaceholder="Search inventory"
+        loading={loading}
+        error={error}
+        onRetry={() => setAttempt((count) => count + 1)}
+        empty={{ title: "No products in stock records yet" }}
+        actions={(product) => ({ view: `/inventory/${product.id}` })}
+        footer="Stock value uses the selling price. Stock is adjusted by completed purchases and purchase returns. Manual adjustments are not enabled in this module."
+      />
+      <Outlet />
     </div>
-    <Card><CardContent className="p-4"><div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input className="pl-9" aria-label="Search inventory" placeholder="Search name or SKU" value={search} onChange={(e) => setSearch(e.target.value)} /></div></CardContent></Card>
-    <Card><CardContent className="p-0">
-      {error && <p role="alert" className="p-4 text-sm text-destructive">{error}</p>}
-      <Table><TableHeader><TableRow><TableHead>Product</TableHead><TableHead>SKU</TableHead><TableHead>In stock</TableHead><TableHead>Status</TableHead></TableRow></TableHeader><TableBody>
-        {loading ? <TableRow><TableCell colSpan={4} className="py-10 text-center text-muted-foreground">Loading inventory…</TableCell></TableRow>
-          : filtered.map((product) => <TableRow key={product.id}><TableCell className="font-medium">{product.name}</TableCell><TableCell className="font-mono text-xs text-muted-foreground">{product.sku}</TableCell><TableCell>{product.stockQuantity}</TableCell><TableCell><Badge variant={product.stockQuantity <= 0 ? "destructive" : "secondary"}>{deriveStatus(product.stockQuantity)}</Badge></TableCell></TableRow>)}
-        {!loading && filtered.length === 0 && <TableRow><TableCell colSpan={4} className="py-10 text-center text-muted-foreground">No inventory items match this search.</TableCell></TableRow>}
-      </TableBody></Table>
-      <p className="border-t border-border p-3 text-xs text-muted-foreground">Stock is adjusted by completed purchase and purchase-return transactions. Manual stock adjustments are not enabled in this module.</p>
-    </CardContent></Card>
-  </div>;
+  );
 }

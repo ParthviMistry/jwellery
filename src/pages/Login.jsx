@@ -2,8 +2,9 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { TextField } from "@/components/common/FormField";
 import { Label } from "@/components/ui/label";
+import BrandLogo from "@/components/common/BrandLogo";
 import { useClientTheme } from "@/context/ClientThemeContext";
 
 // Line drawing of a brilliant-cut stone seen from above.
@@ -47,12 +48,10 @@ export default function Login() {
       <div className="relative flex flex-col justify-between overflow-hidden bg-ink px-6 py-8 text-white sm:px-12 lg:p-14">
         <StoneFacets className="pointer-events-none absolute -right-24 top-1/2 w-72 -translate-y-1/2 text-gold/40 lg:-right-32 lg:top-[45%] lg:w-[540px]" />
         <div className="relative">
-          <p className="font-display text-3xl font-semibold leading-none text-gold">
-            {selectedTheme.logoText}
-          </p>
-          <p className="mt-2 text-sm text-white/60">{selectedTheme.logoSubtitle}</p>
+          <BrandLogo className="h-14 max-w-full lg:h-20" />
+          <p className="mt-3 text-sm text-white/80">{selectedTheme.logoSubtitle}</p>
         </div>
-        <p className="relative mt-24 hidden max-w-md font-display text-4xl font-medium leading-tight lg:block">
+        <p className="relative mt-24 hidden max-w-md font-display text-4xl font-semibold leading-tight lg:block">
           Every stone, order and sale in one place.
         </p>
       </div>
@@ -65,32 +64,28 @@ export default function Login() {
           </p>
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="h-11"
-                placeholder="you@gmail.com"
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="h-11"
-                placeholder="••••••••"
-                required
-              />
-            </div>
+            <TextField
+              label="Email"
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              inputClassName="h-11"
+              placeholder="you@gmail.com"
+              required
+            />
+            <TextField
+              label="Password"
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              inputClassName="h-11"
+              placeholder="••••••••"
+              required
+            />
             <div className="flex items-center justify-between text-sm">
               <div className="flex items-center gap-2">
                 <Checkbox id="remember" />

@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
@@ -32,6 +32,9 @@
 
     --destructive: 0 70% 50%;
     --destructive-foreground: 40 20% 98%;
+
+    --warning: 38 100% 24%;
+    --warning-soft: 41 100% 90%;
 
     --success: 152 30% 30%;
     --success-foreground: 40 20% 98%;
@@ -76,6 +79,8 @@
     --brand-sidebar-foreground: 0 0% 100%;
     --brand-sidebar-accent: 30 12% 15%;
     --brand-sidebar-accent-foreground: 0 0% 100%;
+    --brand-warning: 38 100% 24%;
+    --brand-warning-soft: 41 100% 90%;
     --brand-success: 152 30% 30%;
     --brand-success-foreground: 40 20% 98%;
     --brand-destructive: 0 70% 50%;
@@ -134,6 +139,13 @@
     .animate-page-in {
       animation: none;
     }
+  }
+  .bg-gold-sheen {
+    background-image: linear-gradient(
+      100deg,
+      color-mix(in srgb, hsl(var(--gold)) 62%, white),
+      hsl(var(--gold))
+    );
   }
   .tabular-nums {
     font-variant-numeric: tabular-nums;

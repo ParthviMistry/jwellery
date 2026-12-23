@@ -1,263 +1,89 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-  PieChart,
-  Pie,
-  Cell,
-} from "recharts";
+import React from "react";
 import {
   AlertTriangle,
-  ArrowRight,
+  Boxes,
+  ChevronRight,
+  CircleX,
+  Gem,
   IndianRupee,
-  PackageCheck,
-  PackageX,
+  PackagePlus,
   Plus,
-  RotateCw,
   ShoppingBag,
+  Ticket,
+  Undo2,
   Users,
 } from "lucide-react";
+import { Link } from "react-router-dom";
+import KpiStrip from "@/components/common/KpiStrip";
 import PageHeader from "@/components/common/PageHeader";
-import StatCard from "@/components/common/StatCard";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "@/components/ui/card";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { CategorySalesCard, SalesTrendCard } from "@/components/common/SalesCharts";
+import ProductThumbnail from "@/components/common/ProductThumbnail";
+import RecentTransactions from "@/components/common/RecentTransactions";
+import StockAlertList from "@/components/common/StockAlertList";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell,
-} from "@/components/ui/table";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { statusStyles } from "@/data/mockData";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { useDashboard } from "@/hooks/useDashboard";
+import { formatCurrency, formatDate } from "@/lib/utils";
 
-const MAX_ALERTS = 4;
-
-const CATEGORY_COLORS = [
-  "hsl(var(--chart-1))",
-  "hsl(var(--chart-2))",
-  "hsl(var(--chart-3))",
-  "hsl(var(--chart-4))",
-  "hsl(var(--chart-5))",
+const quickActions = [
+  { to: "/products/new", label: "Add product", icon: Plus },
+  { to: "/transactions/purchase-master/new", label: "New purchase", icon: PackagePlus },
+  { to: "/transactions/purchase-return-master/new", label: "New purchase return", icon: Undo2 },
+  { to: "/inventory", label: "Check stock", icon: Boxes },
+  { to: "/coupons", label: "Manage coupons", icon: Ticket },
 ];
 
-const trendMetrics = {
-  revenue: {
-    label: "Revenue",
-    format: formatCurrency,
-    tick: (value) => (value === 0 ? "₹0" : `₹${value / 100000}L`),
-  },
-  orders: {
-    label: "Orders",
-    format: (value) => value.toLocaleString("en-IN"),
-    tick: (value) => value,
-  },
-};
-
-// Change between the last two months, e.g. { delta: "+13.8%", deltaLabel: "Jun vs May" }.
+// Change between the last two months in words, e.g. "Up 13.8%, Jun vs May".
 function monthlyChange(trend, key) {
   const [previous, current] = trend.slice(-2);
   if (!current || !previous[key]) return {};
 
   const change = ((current[key] - previous[key]) / previous[key]) * 100;
   return {
-    delta: `${change >= 0 ? "+" : ""}${change.toFixed(1)}%`,
-    deltaLabel: `${current.month} vs ${previous.month}`,
+    delta: `${change >= 0 ? "Up" : "Down"} ${Math.abs(change).toFixed(1)}%, ${current.month} vs ${previous.month}`,
     positive: change >= 0,
   };
 }
 
-function initials(name) {
-  return name
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
-
-function ChartTooltip({ active, payload, label, format }) {
-  if (!active || !payload?.length) return null;
-
+function CardLink({ to, children }) {
   return (
-    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-popover-foreground shadow-overlay">
-      <p className="text-xs text-muted-foreground">{label ?? payload[0].name}</p>
-      <p className="mt-0.5 text-sm font-semibold tabular-nums">{format(payload[0].value)}</p>
-    </div>
+    <Link
+      to={to}
+      className="flex shrink-0 items-center gap-0.5 rounded text-[13px] font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+    >
+      {children} <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
+    </Link>
   );
 }
 
-function TrendCard({ data }) {
-  const [metricKey, setMetricKey] = useState("revenue");
-  const fillId = React.useId().replace(/:/g, "");
-  const metric = trendMetrics[metricKey];
-  const best = data.reduce(
-    (top, month) => (!top || month[metricKey] > top[metricKey] ? month : top),
-    null,
-  );
-  const average = data.length
-    ? Math.round(data.reduce((sum, month) => sum + month[metricKey], 0) / data.length)
-    : 0;
+function OrderStagesCard({ stages }) {
+  const highest = Math.max(...stages.map(({ count }) => count), 1);
 
   return (
-    <Card className="xl:col-span-2">
-      <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <CardTitle>Sales trend</CardTitle>
-          <CardDescription>
-            {best
-              ? `Averaging ${metric.format(average)} a month. Best month: ${best.month}.`
-              : "Monthly sales across all channels"}
-          </CardDescription>
-        </div>
-        <div role="group" aria-label="Chart measure" className="flex rounded-lg bg-foreground/5 p-1">
-          {Object.entries(trendMetrics).map(([key, { label }]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={metricKey === key}
-              onClick={() => setMetricKey(key)}
-              className={cn(
-                "rounded-md px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
-                metricKey === key
-                  ? "bg-card text-foreground shadow-facet"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {label}
-            </button>
+    <Card className="flex flex-col">
+      <CardHeader className="flex-row items-center justify-between">
+        <CardTitle>Orders by stage</CardTitle>
+        <CardLink to="/orders">Orders</CardLink>
+      </CardHeader>
+      <CardContent className="flex flex-1 items-end">
+        <ul className="grid w-full grid-cols-4 gap-3">
+          {stages.map(({ stage, count }) => (
+            <li key={stage} className="flex flex-col items-center gap-2 text-center">
+              <span className="flex h-40 w-full flex-col items-center justify-end gap-1.5">
+                <span className="text-lg font-semibold tabular-nums">{count}</span>
+                <span
+                  aria-hidden="true"
+                  className="w-9 rounded-t bg-gold"
+                  style={{ height: `${Math.max(2, (count / highest) * 120)}px` }}
+                />
+              </span>
+              <span className="text-xs text-muted-foreground">{stage}</span>
+            </li>
           ))}
-        </div>
-      </CardHeader>
-      <CardContent>
-        {data.length === 0 ? (
-          <div className="flex h-[280px] items-center justify-center rounded-lg bg-muted/60 text-sm text-muted-foreground">
-            No sales data to show yet
-          </div>
-        ) : (
-          <ResponsiveContainer width="100%" height={280}>
-            <AreaChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="hsl(var(--chart-1))" stopOpacity={0.18} />
-                  <stop offset="100%" stopColor="hsl(var(--chart-1))" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-              <XAxis
-                dataKey="month"
-                axisLine={false}
-                tickLine={false}
-                tickMargin={10}
-                fontSize={12}
-                stroke="hsl(var(--muted-foreground))"
-              />
-              <YAxis
-                axisLine={false}
-                tickLine={false}
-                fontSize={12}
-                stroke="hsl(var(--muted-foreground))"
-                tickFormatter={metric.tick}
-                width={44}
-              />
-              <Tooltip
-                content={<ChartTooltip format={metric.format} />}
-                cursor={{ stroke: "hsl(var(--muted-foreground))", strokeOpacity: 0.4 }}
-              />
-              <Area
-                type="monotone"
-                dataKey={metricKey}
-                stroke="hsl(var(--chart-1))"
-                strokeWidth={2}
-                activeDot={{ r: 5, stroke: "hsl(var(--card))", strokeWidth: 2 }}
-                fill={`url(#${fillId})`}
-                animationDuration={600}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function CategoryCard({ data }) {
-  const top = data.reduce((best, item) => (!best || item.value > best.value ? item : best), null);
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Sales by category</CardTitle>
-        <CardDescription>Share of units sold, last 30 days</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {!top ? (
-          <div className="flex h-[280px] items-center justify-center rounded-lg bg-muted/60 text-sm text-muted-foreground">
-            No sales data to show yet
-          </div>
-        ) : (
-          <>
-            <div className="relative">
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-2xl font-semibold leading-none tracking-tight">{top.value}%</span>
-                <span className="mt-1 text-xs text-muted-foreground">{top.name}</span>
-              </div>
-              <ResponsiveContainer width="100%" height={176}>
-                <PieChart>
-                  <Pie
-                    data={data}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius={60}
-                    outerRadius={82}
-                    startAngle={90}
-                    endAngle={-270}
-                    cornerRadius={3}
-                    paddingAngle={2}
-                    stroke="none"
-                    animationDuration={600}
-                  >
-                    {data.map((item, index) => (
-                      <Cell key={item.name} fill={CATEGORY_COLORS[index]} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    content={<ChartTooltip format={(value) => `${value}%`} />}
-                    wrapperStyle={{ zIndex: 10 }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <ul className="mt-4 space-y-2">
-              {data.map((item, index) => (
-                <li key={item.name} className="flex items-center gap-2 text-[13px] leading-none">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
-                    style={{ backgroundColor: CATEGORY_COLORS[index] }}
-                  />
-                  <span className="text-muted-foreground">{item.name}</span>
-                  <span className="ml-auto font-medium tabular-nums">{item.value}%</span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        </ul>
       </CardContent>
     </Card>
   );
@@ -265,132 +91,80 @@ function CategoryCard({ data }) {
 
 function RecentOrdersCard({ orders }) {
   return (
-    <Card className="overflow-hidden xl:col-span-2">
-      <CardHeader className="flex-row items-center justify-between gap-3">
-        <div className="space-y-1">
-          <CardTitle>Recent orders</CardTitle>
-          <CardDescription>Your five newest orders</CardDescription>
-        </div>
-        <Button variant="ghost" size="sm" asChild>
-          <Link to="/orders">
-            View all <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </Button>
+    <Card className="overflow-hidden">
+      <CardHeader className="flex-row items-center justify-between">
+        <CardTitle>Recent orders</CardTitle>
+        <CardLink to="/orders">All orders</CardLink>
       </CardHeader>
-      <CardContent className="p-0">
-        <Table>
-          <TableHeader>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Order</TableHead>
+            <TableHead>Customer</TableHead>
+            <TableHead className="hidden sm:table-cell">Date</TableHead>
+            <TableHead className="hidden md:table-cell">Payment</TableHead>
+            <TableHead className="hidden sm:table-cell">Status</TableHead>
+            <TableHead className="text-right">Total</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {orders.length === 0 && (
             <TableRow>
-              <TableHead className="pl-5">Customer</TableHead>
-              <TableHead className="hidden sm:table-cell">Date</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="pr-5 text-right">Total</TableHead>
+              <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">No orders yet</TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {orders.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={4} className="py-10 text-center text-muted-foreground">
-                  No orders yet
-                </TableCell>
-              </TableRow>
-            )}
-            {orders.map((order) => (
-              <TableRow key={order.id}>
-                <TableCell className="pl-5">
-                  <div className="flex items-center gap-3">
-                    <Avatar className="hidden h-9 w-9 sm:flex">
-                      <AvatarFallback>{initials(order.customer)}</AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">{order.customer}</p>
-                      <Link
-                        to={`/orders/${order.id}`}
-                        className="whitespace-nowrap text-xs text-muted-foreground underline-offset-2 hover:text-gold-deep hover:underline"
-                      >
-                        {order.id}
-                      </Link>
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">
-                  {formatDate(order.date)}
-                </TableCell>
-                <TableCell>
+          )}
+          {orders.map((order) => (
+            <TableRow key={order.id}>
+              <TableCell className="whitespace-nowrap">
+                <Link to={`/orders/${order.id}`} className="font-medium text-primary hover:underline">{order.id}</Link>
+              </TableCell>
+              <TableCell>
+                {order.customer}
+                <span className="mt-1 block sm:hidden">
                   <Badge variant={statusStyles[order.status]}>{order.status}</Badge>
-                </TableCell>
-                <TableCell className="pr-5 text-right font-medium tabular-nums">
-                  {formatCurrency(order.total)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
+                </span>
+              </TableCell>
+              <TableCell className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">
+                {formatDate(order.date)}
+              </TableCell>
+              <TableCell className="hidden md:table-cell">
+                <Badge variant={statusStyles[order.payment]}>{order.payment}</Badge>
+              </TableCell>
+              <TableCell className="hidden sm:table-cell">
+                <Badge variant={statusStyles[order.status]}>{order.status}</Badge>
+              </TableCell>
+              <TableCell className="text-right font-medium tabular-nums">{formatCurrency(order.total)}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </Card>
   );
 }
 
-function StockAlertList({ alerts, loading, error, onRetry }) {
-  if (loading) {
-    return (
-      <div role="status" className="space-y-4">
-        <span className="sr-only">Loading stock alerts</span>
-        {[0, 1, 2].map((row) => (
-          <div key={row} className="flex animate-pulse items-center justify-between gap-3 motion-reduce:animate-none">
-            <div className="flex-1 space-y-2">
-              <div className="h-3.5 w-2/3 rounded bg-muted" />
-              <div className="h-3 w-1/3 rounded bg-muted" />
-            </div>
-            <div className="h-5 w-16 rounded-full bg-muted" />
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div role="alert" className="flex flex-col items-center px-2 py-6 text-center">
-        <AlertTriangle className="h-7 w-7 text-destructive" />
-        <p className="mt-3 text-sm font-medium">Couldn't load stock levels</p>
-        <p className="mt-1 text-xs text-muted-foreground">{error}</p>
-        <Button variant="outline" size="sm" className="mt-4" onClick={onRetry}>
-          <RotateCw className="h-3.5 w-3.5" /> Try again
-        </Button>
-      </div>
-    );
-  }
-
-  if (alerts.length === 0) {
-    return (
-      <div className="flex flex-col items-center px-2 py-8 text-center">
-        <PackageCheck className="h-7 w-7 text-success" />
-        <p className="mt-3 text-sm font-medium">Everything is well stocked</p>
-        <p className="mt-1 text-xs text-muted-foreground">Items with 5 or fewer left will appear here.</p>
-      </div>
-    );
-  }
-
+function TopProductsCard({ products }) {
   return (
-    <ul className="-mx-2 space-y-1">
-      {alerts.slice(0, MAX_ALERTS).map((product) => (
-        <li key={product.id}>
-          <Link
-            to={`/products/${product.id}`}
-            className="flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-          >
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{product.name}</span>
-              <span className="block truncate text-xs text-muted-foreground">{product.sku}</span>
-            </span>
-            <Badge variant={product.stockQuantity <= 0 ? "destructive" : "warning"}>
-              {product.stockQuantity <= 0 ? "Out of stock" : `${product.stockQuantity} left`}
-            </Badge>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <Card>
+      <CardHeader><CardTitle>Top-selling products</CardTitle></CardHeader>
+      <CardContent>
+        {products.length === 0 ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">No sales yet</p>
+        ) : (
+          <ol className="divide-y divide-border">
+            {products.map((product) => (
+              <li key={product.name} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                <ProductThumbnail product={product} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-medium">{product.name}</span>
+                  <span className="block text-xs text-muted-foreground">{product.units} sold</span>
+                </span>
+                <span className="shrink-0 text-[13px] font-semibold tabular-nums">{formatCurrency(product.revenue)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -399,103 +173,130 @@ export default function Dashboard() {
     totalRevenue,
     totalOrders,
     activeCustomers,
+    productCount,
     revenueTrend,
     categorySales,
     recentOrders,
+    topProducts,
+    orderStages,
     inventoryAlerts,
     stockLoading,
     stockError,
     retryStock,
   } = useDashboard();
 
-  const outOfStock = inventoryAlerts.filter((product) => product.stockQuantity <= 0).length;
   const stockKnown = !stockLoading && !stockError;
-  let stockHint = `${outOfStock} out of stock, ${inventoryAlerts.length - outOfStock} running low`;
-  if (stockLoading) stockHint = "Checking stock…";
-  else if (stockError) stockHint = "Stock levels unavailable";
-  else if (inventoryAlerts.length === 0) stockHint = "Everything is well stocked";
+  const outOfStock = inventoryAlerts.filter((product) => product.stockQuantity <= 0).length;
+  const lowStock = inventoryAlerts.length - outOfStock;
+  const stockValue = (value) => (stockKnown ? value.toLocaleString("en-IN") : "—");
+  const stockHint = (text) => (stockLoading ? "Checking stock…" : stockError ? "Unavailable" : text);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeader
         title="Dashboard"
         subtitle="Sales, orders and stock at a glance."
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" asChild>
-              <Link to="/products/new">
-                <Plus /> Add product
-              </Link>
+              <Link to="/products/new"><Plus /> Add product</Link>
             </Button>
             <Button asChild>
-              <Link to="/transactions/purchase-master/new">
-                <Plus /> New purchase
-              </Link>
+              <Link to="/transactions/purchase-master/new"><Plus /> New purchase</Link>
             </Button>
           </div>
         }
       />
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label={`Revenue, last ${revenueTrend.length} months`}
-          value={formatCurrency(totalRevenue)}
-          icon={IndianRupee}
-          {...monthlyChange(revenueTrend, "revenue")}
-        />
-        <StatCard
-          label={`Orders, last ${revenueTrend.length} months`}
-          value={totalOrders.toLocaleString("en-IN")}
-          icon={ShoppingBag}
-          {...monthlyChange(revenueTrend, "orders")}
-        />
-        <StatCard
-          label="Active customers"
-          value={activeCustomers.toLocaleString("en-IN")}
-          icon={Users}
-          hint={
-            <Link to="/customers" className="font-medium text-gold-deep underline-offset-2 hover:underline">
-              View customers
-            </Link>
-          }
-        />
-        <StatCard
-          label="Low or out of stock"
-          value={stockKnown ? inventoryAlerts.length : "—"}
-          icon={PackageX}
-          hint={stockHint}
-        />
+      <KpiStrip
+        lead
+        items={[
+          {
+            label: `${revenueTrend.length}-month revenue`,
+            value: formatCurrency(totalRevenue),
+            icon: IndianRupee,
+            ...monthlyChange(revenueTrend, "revenue"),
+          },
+          {
+            label: `${revenueTrend.length}-month orders`,
+            value: totalOrders.toLocaleString("en-IN"),
+            icon: ShoppingBag,
+            ...monthlyChange(revenueTrend, "orders"),
+          },
+          { label: "Active products", value: stockValue(productCount), icon: Gem, hint: stockHint("In the catalogue") },
+          {
+            label: "Active customers",
+            value: activeCustomers.toLocaleString("en-IN"),
+            icon: Users,
+            hint: <Link to="/customers" className="font-medium text-primary hover:underline">View customers</Link>,
+          },
+          {
+            label: "Low stock",
+            value: stockValue(lowStock),
+            icon: AlertTriangle,
+            hint: stockHint("5 or fewer left"),
+            hintTone: stockKnown && lowStock > 0 ? "warning" : undefined,
+          },
+          {
+            label: "Out of stock",
+            value: stockValue(outOfStock),
+            icon: CircleX,
+            hint: stockHint(outOfStock > 0 ? "Needs restocking" : "Nothing sold out"),
+            hintTone: stockKnown && outOfStock > 0 ? "destructive" : undefined,
+          },
+        ]}
+      />
+
+      <div className="grid gap-4 xl:grid-cols-3">
+        <SalesTrendCard data={revenueTrend} className="min-w-0 xl:col-span-2" />
+        <CategorySalesCard data={categorySales} />
       </div>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <TrendCard data={revenueTrend} />
-        <CategoryCard data={categorySales} />
-      </div>
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-[1.1fr_1.2fr_0.8fr]">
+        <OrderStagesCard stages={orderStages} />
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <RecentOrdersCard orders={recentOrders} />
-
-        <Card className="flex flex-col">
-          <CardHeader>
+        <Card>
+          <CardHeader className="flex-row items-center justify-between">
             <CardTitle>Stock alerts</CardTitle>
-            <CardDescription>Items with 5 or fewer left</CardDescription>
+            <CardLink to="/inventory">
+              {inventoryAlerts.length > 4 ? `All ${inventoryAlerts.length}` : "Inventory"}
+            </CardLink>
           </CardHeader>
-          <CardContent className="flex flex-1 flex-col justify-between gap-4">
-            <StockAlertList
-              alerts={inventoryAlerts}
-              loading={stockLoading}
-              error={stockError}
-              onRetry={retryStock}
-            />
-            <Button variant="outline" size="sm" className="w-full" asChild>
-              <Link to="/inventory">
-                {inventoryAlerts.length > MAX_ALERTS
-                  ? `View all ${inventoryAlerts.length} in inventory`
-                  : "Manage inventory"}
-              </Link>
-            </Button>
+          <CardContent>
+            <StockAlertList alerts={inventoryAlerts} loading={stockLoading} error={stockError} onRetry={retryStock} />
           </CardContent>
         </Card>
+
+        <Card className="lg:col-span-2 xl:col-span-1">
+          <CardHeader>
+            <CardTitle>Quick actions</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
+            {quickActions.map(({ to, label, icon: Icon }) => (
+              <Link
+                key={to}
+                to={to}
+                className="flex h-9 items-center gap-3 rounded-md bg-foreground/5 px-3 text-[13px] font-medium transition-colors hover:bg-gold-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              >
+                <Icon className="h-4 w-4 text-primary" /> {label}
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid items-start gap-4 xl:grid-cols-3">
+        <div className="min-w-0 xl:col-span-2"><RecentOrdersCard orders={recentOrders} /></div>
+        <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-1">
+          <TopProductsCard products={topProducts} />
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Recent transactions</CardTitle>
+              <CardLink to="/transactions/purchase-master">Purchases</CardLink>
+            </CardHeader>
+            <CardContent><RecentTransactions /></CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );

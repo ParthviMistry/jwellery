@@ -3,7 +3,7 @@ import MasterPage from "@/components/common/MasterPage";
 import { customers } from "@/data/mock/customers";
 
 const columns = [
-  { key: "id", title: "ID" },
+  { key: "id", title: "ID", exportOnly: true },
   { key: "name", title: "Name" },
   { key: "email", title: "Email" },
   { key: "type", title: "Type" },
@@ -29,7 +29,10 @@ export default function CustomerPage() {
       initialData={customers}
       columns={columns}
       formFields={formFields}
-      pageSize={8}
+      filters={[
+        { id: "type", label: "Type", value: (customer) => customer.type },
+        { id: "city", label: "City", value: (customer) => customer.city },
+      ]}
     />
   );
 }

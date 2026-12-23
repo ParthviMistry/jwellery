@@ -1,14 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
+import BackLink from "@/components/common/BackLink";
+import { SelectField, TextField, TextareaField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select } from "@/components/ui/select";
 import { formatCurrency } from "@/lib/utils";
 import { getApiError, getPurchase, getPurchaseReturns, getPurchases, savePurchaseReturn } from "@/services/purchases";
 
@@ -111,13 +109,13 @@ export default function PurchaseReturnForm() {
   }
 
   return <div className="space-y-4">
-    <Button variant="ghost" asChild><Link to="/transactions/purchase-return-master"><ArrowLeft className="mr-2 h-4 w-4" />Back to returns</Link></Button>
+    <BackLink to="/transactions/purchase-return-master">Back to returns</BackLink>
     <PageHeader title="New Purchase Return" subtitle="Select an original purchase. The server validates remaining quantities and applies original purchase terms." />
     {error && <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
     <form className="space-y-4" onSubmit={submit}>
       <Card><CardHeader><CardTitle>Original purchase</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5"><Label htmlFor="purchase-search">Search purchase</Label><Input id="purchase-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Purchase number, invoice, supplier" /></div>
-        <div className="space-y-1.5"><Label>Select purchase</Label><Select value={purchase ? String(purchase.id) : ""} onValueChange={loadPurchase}><SelectTrigger><SelectValue placeholder="Choose purchase" /></SelectTrigger><SelectContent>{purchases.map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.purchaseNo} · {item.supplierName} · {new Date(item.purchaseDate).toLocaleDateString()}</SelectItem>)}</SelectContent></Select></div>
+        <TextField id="purchase-search" label="Search purchase" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Purchase number, invoice, supplier" />
+        <SelectField id="purchase" label="Select purchase" required placeholder="Choose purchase" options={purchases.map((item) => ({ value: String(item.id), label: `${item.purchaseNo} · ${item.supplierName} · ${new Date(item.purchaseDate).toLocaleDateString()}` }))} value={purchase ? String(purchase.id) : ""} onChange={loadPurchase} />
         {purchase && <div className="text-sm text-muted-foreground sm:col-span-2">Supplier: {purchase.supplierName} · Invoice: {purchase.invoiceNo || "—"} · Original date: {new Date(purchase.purchaseDate).toLocaleDateString()}</div>}
       </CardContent></Card>
       {purchase && <Card><CardHeader><CardTitle>Returnable items</CardTitle></CardHeader><CardContent className="space-y-3">
@@ -131,20 +129,20 @@ export default function PurchaseReturnForm() {
           <div className="md:col-span-2"><p className="font-medium">{line.productName}</p><p className="text-xs text-muted-foreground">{line.productSku}</p></div>
           <p className="text-sm">Purchased: {line.quantity}</p><p className="text-sm">Returned: {line.previouslyReturnedQuantity}</p><p className="text-sm font-medium">Remaining: {line.remainingReturnableQuantity}</p>
           <p className="text-sm">Price: {formatCurrency(line.unitPrice)}</p>
-          <div className="space-y-1"><Label htmlFor={`return-${line.id}`}>Return qty</Label><Input id={`return-${line.id}`} type="number" min="0" max={line.remainingReturnableQuantity} step="0.001" disabled={line.remainingReturnableQuantity <= 0} value={lines[line.id] || "0"} onChange={(e) => setLines((current) => ({ ...current, [line.id]: e.target.value }))} /></div>
+          <TextField id={`return-${line.id}`} label="Return qty" type="number" min="0" max={line.remainingReturnableQuantity} step="0.001" disabled={line.remainingReturnableQuantity <= 0} value={lines[line.id] || "0"} onChange={(e) => setLines((current) => ({ ...current, [line.id]: e.target.value }))} />
           {quantity > 0 && <p className="text-xs text-muted-foreground md:col-span-7">Line preview · subtotal {formatCurrency(previewSubtotal)} · allocated discount {formatCurrency(previewDiscount)} · allocated tax {formatCurrency(previewTax)} · line total {formatCurrency(previewSubtotal - previewDiscount + previewTax)}</p>}
         </div>;
         })}
       </CardContent></Card>}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card><CardHeader><CardTitle>Return and refund information</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5"><Label htmlFor="return-date">Return date</Label><Input id="return-date" type="date" required value={form.returnDate} onChange={(e) => setForm((v) => ({ ...v, returnDate: e.target.value }))} /></div>
-          <div className="space-y-1.5"><Label htmlFor="return-roundoff">Round-off (+/-)</Label><Input id="return-roundoff" type="number" step="0.01" value={form.roundOff} onChange={(e) => setForm((v) => ({ ...v, roundOff: e.target.value }))} /></div>
-          <div className="space-y-1.5"><Label htmlFor="refunded">Refund received (optional)</Label><Input id="refunded" type="number" min="0" step="0.01" value={form.refundedAmount} onChange={(e) => setForm((v) => ({ ...v, refundedAmount: e.target.value }))} /><p className="text-xs text-muted-foreground">Only enter an amount already refunded by the supplier.</p></div>
-          <div className="space-y-1.5"><Label>Refund method</Label><Select value={form.refundMethod || "none"} onValueChange={(value) => setForm((v) => ({ ...v, refundMethod: value === "none" ? "" : value }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Not refunded</SelectItem>{paymentMethods.map((method) => <SelectItem key={method} value={method}>{method}</SelectItem>)}</SelectContent></Select></div>
-          <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="refund-reference">Refund reference</Label><Input id="refund-reference" maxLength={500} value={form.refundDescription} onChange={(e) => setForm((v) => ({ ...v, refundDescription: e.target.value }))} /></div>
-          <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="reason">Return reason</Label><Textarea id="reason" maxLength={500} value={form.reason} onChange={(e) => setForm((v) => ({ ...v, reason: e.target.value }))} /></div>
-          <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="return-remarks">Remarks</Label><Textarea id="return-remarks" maxLength={500} value={form.remarks} onChange={(e) => setForm((v) => ({ ...v, remarks: e.target.value }))} /></div>
+          <TextField id="return-date" label="Return date" type="date" required value={form.returnDate} onChange={(e) => setForm((v) => ({ ...v, returnDate: e.target.value }))} />
+          <TextField id="return-roundoff" label="Round-off (+/-)" type="number" step="0.01" value={form.roundOff} onChange={(e) => setForm((v) => ({ ...v, roundOff: e.target.value }))} />
+          <TextField id="refunded" label="Refund received (optional)" hint="Only enter an amount already refunded by the supplier." type="number" min="0" step="0.01" value={form.refundedAmount} onChange={(e) => setForm((v) => ({ ...v, refundedAmount: e.target.value }))} />
+          <SelectField id="refund-method" label="Refund method" emptyLabel="Not refunded" options={paymentMethods} value={form.refundMethod} onChange={(value) => setForm((v) => ({ ...v, refundMethod: value }))} />
+          <TextField id="refund-reference" label="Refund reference" className="sm:col-span-2" maxLength={500} value={form.refundDescription} onChange={(e) => setForm((v) => ({ ...v, refundDescription: e.target.value }))} />
+          <TextareaField id="reason" label="Return reason" className="sm:col-span-2" maxLength={500} value={form.reason} onChange={(e) => setForm((v) => ({ ...v, reason: e.target.value }))} />
+          <TextareaField id="return-remarks" label="Remarks" className="sm:col-span-2" maxLength={500} value={form.remarks} onChange={(e) => setForm((v) => ({ ...v, remarks: e.target.value }))} />
         </CardContent></Card>
         <Card><CardHeader><CardTitle>Return summary</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">
           <Summary label="Subtotal" value={lineAmounts.reduce((sum, item) => sum + item.subtotal, 0)} />

@@ -1,17 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useFormik } from "formik";
 
-import { PencilLine } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import CommonDialog from "@/components/common/CommonDialog";
 import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
+import ListActions from "@/components/common/ListActions";
+import FormDialog from "@/components/common/FormDialog";
+import { TextField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
-import SearchToolbar from "@/components/common/SearchToolbar";
+import { bindField } from "@/lib/form";
 import { LoaderArea, useLoader } from "@/hooks/use-loader";
+import { useTableList } from "@/hooks/useTableList";
 import { useToast } from "@/hooks/use-toast";
 
 import {
@@ -23,47 +23,16 @@ import {
 
 import { countryColumns } from "@/utils/constant";
 
-const pageSize = 8;
-
 const CountryPage = () => {
   const [countries, setCountries] = useState([]);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [activeDialog, setActiveDialog] = useState(null);
   const [selectedCountry, setSelectedCountry] = useState(null);
   const countryNameInputRef = useRef(null);
-  const previewTimeout = useRef(null);
   const { showLoader, hideLoader } = useLoader();
   const { showToasts } = useToast();
-
-  useEffect(
-    () => () => {
-      window.clearTimeout(previewTimeout.current);
-      hideLoader();
-    },
-    [hideLoader],
-  );
-
-  const previewLoader = (scope, blocking = true) => {
-    window.clearTimeout(previewTimeout.current);
-    if (scope === "dialog") {
-      setSelectedCountry(null);
-      formik.resetForm({
-        values: { name: "", phoneCode: "", alias: "" },
-      });
-      setActiveDialog("form");
-    }
-    showLoader(
-      `${scope[0].toUpperCase()}${scope.slice(1)} loader preview`,
-      `${blocking ? "Blocking" : "Non-blocking"} preview closes in four seconds.`,
-      null,
-      { scope, blocking },
-    );
-    previewTimeout.current = window.setTimeout(hideLoader, 4000);
-  };
 
   const handleError = (error) => {
     showToasts("error", error?.message || "Something went wrong.", 5000, true);
@@ -97,7 +66,7 @@ const CountryPage = () => {
       setActiveDialog(null);
       setSelectedCountry(null);
       resetForm();
-      setPage(1);
+      list.setPage(1);
       showToasts(
         "success",
         isEditing
@@ -148,26 +117,10 @@ const CountryPage = () => {
     loadCountries();
   }, []);
 
-  const filteredCountries = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return countries;
-
-    return countries.filter((country) =>
-      Object.values(country).some((value) =>
-        `${value ?? ""}`.toLowerCase().includes(query),
-      ),
-    );
-  }, [countries, search]);
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredCountries.length / pageSize),
-  );
-  const currentPage = Math.min(page, totalPages);
-  const visibleCountries = filteredCountries.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
-  );
+  const list = useTableList({
+    rows: countries,
+    columns: countryColumns,
+  });
 
   const openCreateDialog = () => {
     setSelectedCountry(null);
@@ -213,54 +166,26 @@ const CountryPage = () => {
     }
   };
 
+  const closeForm = () => {
+    setActiveDialog(null);
+    formik.resetForm();
+    setSelectedCountry(null);
+  };
+
   return (
     <div className="space-y-3">
       <PageHeader
         title="Country"
         subtitle="Maintain global country master data."
         action={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => previewLoader("screen")}
-            >
-              Preview full screen
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => previewLoader("outlet")}
-            >
-              Preview outlet
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => previewLoader("dialog")}
-            >
-              Preview dialog
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => previewLoader("outlet", false)}
-            >
-              Preview non-blocking
-            </Button>
-          </div>
+          <ListActions
+            list={list}
+            exportName="countries"
+            addLabel="Add country"
+            onAdd={openCreateDialog}
+            addDisabled={loading || saving}
+          />
         }
-      />
-
-      <SearchToolbar
-        value={search}
-        onChange={(value) => {
-          setSearch(value);
-          setPage(1);
-        }}
-        onAdd={openCreateDialog}
-        addLabel="Add country"
-        disabled={loading || saving}
       />
 
       {/* <LoaderArea
@@ -269,12 +194,9 @@ const CountryPage = () => {
         subheader="Please wait while country data is loaded."
       > */}
       <DataTable
-        rows={visibleCountries}
-        columns={countryColumns}
-        page={currentPage}
-        pageSize={pageSize}
-        total={filteredCountries.length}
-        onPageChange={setPage}
+        list={list}
+        searchPlaceholder="Search countries"
+        loading={loading}
         onEdit={openEditDialog}
         onDelete={(country) => {
           setSelectedCountry(country);
@@ -283,121 +205,19 @@ const CountryPage = () => {
       />
       {/* </LoaderArea> */}
 
-      <CommonDialog
-        openDialog={activeDialog === "form"}
-        setOpenDialog={(open) => {
-          if (!saving) setActiveDialog(open ? "form" : null);
-        }}
-        onClose={() => {
-          formik.resetForm();
-          setSelectedCountry(null);
-        }}
-        disableClose={saving}
-        header="Country master"
+      <FormDialog
+        open={activeDialog === "form"}
+        onClose={closeForm}
         title={selectedCountry ? "Edit country" : "Add country"}
-        subheader="Enter the country name, phone code, and alias."
+        description="Enter the country name, phone code, and alias."
+        onSubmit={formik.handleSubmit}
+        saving={saving}
         initialFocusRef={countryNameInputRef}
-        content={
-          <form onSubmit={formik.handleSubmit}>
-            <div className="grid gap-4 py-4 md:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="country-name"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Name<span className="ml-1 text-destructive">*</span>
-                </label>
-                <Input
-                  id="country-name"
-                  ref={countryNameInputRef}
-                  name="name"
-                  value={formik.values.name}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  aria-invalid={Boolean(
-                    formik.touched.name && formik.errors.name,
-                  )}
-                  placeholder="e.g. India"
-                />
-                {formik.touched.name && formik.errors.name && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.name}
-                  </p>
-                )}
-              </div>
-              <div>
-                <label
-                  htmlFor="country-phone-code"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Phone Code<span className="ml-1 text-destructive">*</span>
-                </label>
-                <Input
-                  id="country-phone-code"
-                  type="text"
-                  inputMode="numeric"
-                  name="phoneCode"
-                  value={formik.values.phoneCode}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  aria-invalid={Boolean(
-                    formik.touched.phoneCode && formik.errors.phoneCode,
-                  )}
-                  placeholder="e.g. 91"
-                />
-                {formik.touched.phoneCode && formik.errors.phoneCode && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.phoneCode}
-                  </p>
-                )}
-              </div>
-              <div>
-                <label
-                  htmlFor="country-alias"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Alias<span className="ml-1 text-destructive">*</span>
-                </label>
-                <Input
-                  id="country-alias"
-                  name="alias"
-                  value={formik.values.alias}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  aria-invalid={Boolean(
-                    formik.touched.alias && formik.errors.alias,
-                  )}
-                  placeholder="e.g. US-XX"
-                />
-                {formik.touched.alias && formik.errors.alias && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.alias}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={saving}
-                onClick={() => {
-                  setActiveDialog(null);
-                  formik.resetForm();
-                  setSelectedCountry(null);
-                }}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={saving} className="gap-2">
-                <PencilLine className="h-4 w-4" />
-                {saving ? "Saving..." : "Save"}
-              </Button>
-            </DialogFooter>
-          </form>
-        }
-      />
+      >
+        <TextField ref={countryNameInputRef} id="country-name" label="Name" required placeholder="e.g. India" {...bindField(formik, "name")} />
+        <TextField id="country-phone-code" label="Phone Code" required inputMode="numeric" placeholder="e.g. 91" {...bindField(formik, "phoneCode")} />
+        <TextField id="country-alias" label="Alias" required placeholder="e.g. US-XX" {...bindField(formik, "alias")} />
+      </FormDialog>
 
       <DeleteDialog
         open={activeDialog === "delete"}

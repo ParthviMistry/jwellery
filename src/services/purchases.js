@@ -15,6 +15,18 @@ export function getApiError(error) {
   );
 }
 
+const FULL_LIST_PAGE_SIZE = 100;
+
+export async function fetchAllPages(fetchPage, params = {}) {
+  const first = await fetchPage({ ...params, pageNumber: 1, pageSize: FULL_LIST_PAGE_SIZE });
+  const rows = [...(first.items || [])];
+  for (let pageNumber = 2; pageNumber <= (first.totalPages || 1); pageNumber += 1) {
+    const next = await fetchPage({ ...params, pageNumber, pageSize: FULL_LIST_PAGE_SIZE });
+    rows.push(...(next.items || []));
+  }
+  return rows;
+}
+
 export async function getPurchases(params = {}) {
   return unwrap(await apiClient.get("/Purchase/GetPurchases", { params }));
 }

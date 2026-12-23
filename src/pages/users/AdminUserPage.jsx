@@ -1,24 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useFormik } from "formik";
-import { PencilLine } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select } from "@/components/ui/select";
 import CommonDialog from "@/components/common/CommonDialog";
 import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
+import ListActions from "@/components/common/ListActions";
+import FormDialog from "@/components/common/FormDialog";
+import { SelectField, SwitchField, TextField, TextareaField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
-import SearchToolbar from "@/components/common/SearchToolbar";
+import { bindField, bindSelect } from "@/lib/form";
 import { useLoader } from "@/hooks/use-loader";
+import { useTableList } from "@/hooks/useTableList";
 import { useToast } from "@/hooks/use-toast";
 import {
   createAdminUser,
@@ -26,15 +19,11 @@ import {
   getAdminUsers,
   updateAdminUser,
 } from "@/services/adminUsers";
-import { adminUserColumns } from "@/utils/constant";
-
-const pageSize = 8;
+import { adminUserColumns, statusFilter } from "@/utils/constant";
 const userTypes = ["Admin", "Supplier", "OrderManagement"];
 
 const AdminUserPage = () => {
   const [adminUsers, setAdminUsers] = useState([]);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -127,7 +116,7 @@ const AdminUserPage = () => {
         setActiveDialog(null);
         setSelectedAdminUser(null);
         resetForm();
-        setPage(1);
+        list.setPage(1);
         showToasts(
           "success",
           isEditing
@@ -165,31 +154,15 @@ const AdminUserPage = () => {
     };
   }, []);
 
-  const filteredAdminUsers = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return adminUsers;
-
-    return adminUsers.filter((user) =>
-      [
-        user.id,
-        user.name,
-        user.email,
-        user.userType,
-        user.phoneNo,
-        user.address,
-      ].some((value) => `${value ?? ""}`.toLowerCase().includes(query)),
-    );
-  }, [adminUsers, search]);
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredAdminUsers.length / pageSize),
-  );
-  const currentPage = Math.min(page, totalPages);
-  const visibleAdminUsers = filteredAdminUsers.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
-  );
+  const list = useTableList({
+    rows: adminUsers,
+    columns: adminUserColumns,
+    filters: [
+      { id: "userType", label: "User type", value: (user) => user.userType },
+      statusFilter,
+    ],
+    searchText: (user) => user.address,
+  });
 
   const openCreateDialog = () => {
     setSelectedAdminUser(null);
@@ -249,31 +222,32 @@ const AdminUserPage = () => {
     }
   };
 
+  const closeForm = () => {
+    setActiveDialog(null);
+    formik.resetForm();
+    setSelectedAdminUser(null);
+  };
+
   return (
     <div className="space-y-3">
       <PageHeader
         title="Admin User"
         subtitle="Manage internal admin personnel and operational roles."
-      />
-
-      <SearchToolbar
-        value={search}
-        onChange={(value) => {
-          setSearch(value);
-          setPage(1);
-        }}
-        onAdd={openCreateDialog}
-        addLabel="Add admin user"
-        disabled={loading || saving}
+        action={
+          <ListActions
+            list={list}
+            exportName="admin-users"
+            addLabel="Add admin user"
+            onAdd={openCreateDialog}
+            addDisabled={loading || saving}
+          />
+        }
       />
 
       <DataTable
-        rows={visibleAdminUsers}
-        columns={adminUserColumns}
-        page={currentPage}
-        pageSize={pageSize}
-        total={filteredAdminUsers.length}
-        onPageChange={setPage}
+        list={list}
+        searchPlaceholder="Search admin users"
+        loading={loading}
         onEdit={openEditDialog}
         onDelete={(adminUser) => {
           setSelectedAdminUser(adminUser);
@@ -281,245 +255,40 @@ const AdminUserPage = () => {
         }}
       />
 
-      <CommonDialog
-        openDialog={activeDialog === "form"}
-        setOpenDialog={(open) => {
-          if (!saving) setActiveDialog(open ? "form" : null);
-        }}
-        onClose={() => {
-          formik.resetForm();
-          setSelectedAdminUser(null);
-        }}
-        disableClose={saving}
-        header="Admin user management"
+      <FormDialog
+        open={activeDialog === "form"}
+        onClose={closeForm}
         title={selectedAdminUser ? "Edit admin user" : "Add admin user"}
-        subheader="Enter the user details and assign an operational role."
+        description="Enter the user details and assign an operational role."
+        onSubmit={formik.handleSubmit}
+        saving={saving}
         initialFocusRef={nameInputRef}
         className="max-w-2xl"
-        content={
-          <form onSubmit={formik.handleSubmit}>
-            <div className="grid gap-4 py-4 md:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="admin-user-name"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Name<span className="ml-1 text-destructive">*</span>
-                </label>
-                <Input
-                  id="admin-user-name"
-                  ref={nameInputRef}
-                  name="name"
-                  value={formik.values.name}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  aria-invalid={Boolean(
-                    formik.touched.name && formik.errors.name,
-                  )}
-                  placeholder="Full name"
-                  maxLength={200}
-                />
-                {formik.touched.name && formik.errors.name && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.name}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="admin-user-email"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Email<span className="ml-1 text-destructive">*</span>
-                </label>
-                <Input
-                  id="admin-user-email"
-                  type="email"
-                  name="email"
-                  value={formik.values.email}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  aria-invalid={Boolean(
-                    formik.touched.email && formik.errors.email,
-                  )}
-                  placeholder="name@example.com"
-                  maxLength={256}
-                />
-                {formik.touched.email && formik.errors.email && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.email}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="admin-user-password"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Password
-                  {!selectedAdminUser && (
-                    <span className="ml-1 text-destructive">*</span>
-                  )}
-                </label>
-                <Input
-                  id="admin-user-password"
-                  type="password"
-                  name="password"
-                  autoComplete="new-password"
-                  value={formik.values.password}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  aria-invalid={Boolean(
-                    formik.touched.password && formik.errors.password,
-                  )}
-                  placeholder={
-                    selectedAdminUser
-                      ? "Leave blank to keep current password"
-                      : "At least 6 characters"
-                  }
-                />
-                {formik.touched.password && formik.errors.password && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.password}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="admin-user-type"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  User Type<span className="ml-1 text-destructive">*</span>
-                </label>
-                <Select
-                  value={formik.values.userType}
-                  onValueChange={(value) =>
-                    formik.setFieldValue("userType", value)
-                  }
-                  onOpenChange={(open) => {
-                    if (!open) formik.setFieldTouched("userType", true);
-                  }}
-                  disabled={saving}
-                >
-                  <SelectTrigger
-                    id="admin-user-type"
-                    aria-invalid={Boolean(
-                      formik.touched.userType && formik.errors.userType,
-                    )}
-                  >
-                    <SelectValue placeholder="Select a user type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {userTypes.map((userType) => (
-                      <SelectItem key={userType} value={userType}>
-                        {userType}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {formik.touched.userType && formik.errors.userType && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.userType}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="admin-user-phone"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Phone Number
-                </label>
-                <Input
-                  id="admin-user-phone"
-                  name="phoneNo"
-                  value={formik.values.phoneNo}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  aria-invalid={Boolean(
-                    formik.touched.phoneNo && formik.errors.phoneNo,
-                  )}
-                  placeholder="+91 99999 99999"
-                  maxLength={50}
-                />
-                {formik.touched.phoneNo && formik.errors.phoneNo && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.phoneNo}
-                  </p>
-                )}
-              </div>
-
-              <div className="md:col-span-2">
-                <label
-                  htmlFor="admin-user-address"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Address
-                </label>
-                <textarea
-                  id="admin-user-address"
-                  name="address"
-                  value={formik.values.address}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  aria-invalid={Boolean(
-                    formik.touched.address && formik.errors.address,
-                  )}
-                  placeholder="User address"
-                  maxLength={500}
-                  rows={3}
-                  className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:cursor-not-allowed disabled:opacity-50"
-                />
-                {formik.touched.address && formik.errors.address && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.address}
-                  </p>
-                )}
-              </div>
-
-              <div className="md:col-span-2 flex items-center justify-between rounded-lg border border-border bg-muted/20 px-3 py-2">
-                <div>
-                  <p className="text-sm font-medium">Active</p>
-                  <p className="text-xs text-muted-foreground">
-                    Allow this user to access the admin portal.
-                  </p>
-                </div>
-                <Switch
-                  checked={formik.values.isActive}
-                  onCheckedChange={(checked) =>
-                    formik.setFieldValue("isActive", checked)
-                  }
-                  disabled={saving}
-                  aria-label="Active status"
-                />
-              </div>
-            </div>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={saving}
-                onClick={() => {
-                  setActiveDialog(null);
-                  formik.resetForm();
-                  setSelectedAdminUser(null);
-                }}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={saving} className="gap-2">
-                <PencilLine className="h-4 w-4" />
-                {saving ? "Saving..." : "Save"}
-              </Button>
-            </DialogFooter>
-          </form>
-        }
-      />
+      >
+        <TextField ref={nameInputRef} id="admin-user-name" label="Name" required placeholder="Full name" maxLength={200} {...bindField(formik, "name")} />
+        <TextField id="admin-user-email" label="Email" required type="email" placeholder="name@example.com" maxLength={256} {...bindField(formik, "email")} />
+        <TextField
+          id="admin-user-password"
+          label="Password"
+          required={!selectedAdminUser}
+          type="password"
+          autoComplete="new-password"
+          placeholder={selectedAdminUser ? "Leave blank to keep current password" : "At least 6 characters"}
+          {...bindField(formik, "password")}
+        />
+        <SelectField id="admin-user-type" label="User Type" required placeholder="Select a user type" options={userTypes} disabled={saving} {...bindSelect(formik, "userType")} />
+        <TextField id="admin-user-phone" label="Phone Number" placeholder="+91 99999 99999" maxLength={50} {...bindField(formik, "phoneNo")} />
+        <TextareaField id="admin-user-address" label="Address" className="md:col-span-2" placeholder="User address" maxLength={500} rows={3} {...bindField(formik, "address")} />
+        <SwitchField
+          id="admin-user-active"
+          label="Active"
+          hint="Allow this user to access the admin portal."
+          className="md:col-span-2"
+          checked={formik.values.isActive}
+          onChange={(checked) => formik.setFieldValue("isActive", checked)}
+          disabled={saving}
+        />
+      </FormDialog>
 
       <DeleteDialog
         open={activeDialog === "delete"}

@@ -1,22 +1,16 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { CalendarDays, CirclePlus, PencilLine, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
+import React, { useState } from "react";
+import { validateFields } from "@/lib/form";
+import { formatDate } from "@/lib/utils";
+import { useTableList } from "@/hooks/useTableList";
+import ListActions from "@/components/common/ListActions";
+import FormDialog from "@/components/common/FormDialog";
+import { SwitchField, TextField, TextareaField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
-import SearchToolbar from "@/components/common/SearchToolbar";
 import DeleteDialog from "@/components/common/DeleteDialog";
 import StatusBadge from "@/components/common/StatusBadge";
 import DataTable from "@/components/common/DataTable";
+
+const getStatus = (row) => (row.isActive ?? true ? "Active" : "Inactive");
 
 export default function MasterPage({
   title,
@@ -25,40 +19,19 @@ export default function MasterPage({
   initialData = [],
   columns = [],
   formFields = [],
-  pageSize = 8,
+  filters = [],
+  dateOf,
 }) {
   const [records, setRecords] = useState(initialData);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
+  const [errors, setErrors] = useState({});
   const [formState, setFormState] = useState(() => ({ isActive: true }));
-
-  useEffect(() => {
-    setPage(1);
-  }, [search]);
-
-  const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return records;
-
-    return records.filter((item) =>
-      Object.values(item).some((value) =>
-        `${value}`.toLowerCase().includes(query),
-      ),
-    );
-  }, [records, search]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const paginated = filtered.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
-  );
 
   function resetForm() {
     setFormState({ isActive: true });
+    setErrors({});
     setSelectedItem(null);
   }
 
@@ -68,6 +41,7 @@ export default function MasterPage({
   }
 
   function openEditDialog(item) {
+    setErrors({});
     setSelectedItem(item);
     setFormState({ ...item, isActive: item.isActive ?? true });
     setDialogOpen(true);
@@ -80,19 +54,14 @@ export default function MasterPage({
 
   function handleFieldChange(key, value) {
     setFormState((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => ({ ...prev, [key]: undefined }));
   }
 
-  function handleSave() {
-    const emptyRequired = formFields.some(
-      (field) =>
-        field.required &&
-        (!formState[field.key] || String(formState[field.key]).trim() === ""),
-    );
-
-    if (emptyRequired) {
-      alert("Please fill in all required fields.");
-      return;
-    }
+  function handleSave(event) {
+    event.preventDefault();
+    const fieldErrors = validateFields(formFields, formState);
+    setErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length > 0) return;
 
     if (selectedItem) {
       setRecords((prev) =>
@@ -126,14 +95,6 @@ export default function MasterPage({
     setSelectedItem(null);
   }
 
-  function handleStatusToggle(id) {
-    setRecords((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, isActive: !item.isActive } : item,
-      ),
-    );
-  }
-
   // Pages with their own status column get "Active" here to avoid two "Status" headers.
   const hasStatusColumn = columns.some((column) => column.key === "status");
 
@@ -142,118 +103,82 @@ export default function MasterPage({
     {
       key: "isActive",
       title: hasStatusColumn ? "Active" : "Status",
+      value: getStatus,
       render: (row) => <StatusBadge isActive={row.isActive ?? true} />,
     },
     {
       key: "createdAt",
       title: "Created Date",
-      render: (row) => (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <CalendarDays className="h-3.5 w-3.5" />
-          {row.createdAt
-            ? new Date(row.createdAt).toLocaleDateString("en-IN")
-            : "—"}
-        </div>
-      ),
+      render: (row) => (row.createdAt ? formatDate(row.createdAt) : "—"),
     },
   ];
 
+  const list = useTableList({
+    rows: records,
+    columns: tableColumns,
+    filters: [
+      ...filters,
+      { id: "status", label: hasStatusColumn ? "Active" : "Status", value: getStatus, options: ["Active", "Inactive"] },
+    ],
+    dateOf,
+  });
+
   return (
     <div className="space-y-3">
-      <PageHeader title={title} subtitle={subtitle} />
-
-      <SearchToolbar
-        value={search}
-        onChange={setSearch}
-        onAdd={openCreateDialog}
-        addLabel={`Add ${resourceLabel}`}
+      <PageHeader
+        title={title}
+        subtitle={subtitle}
+        action={
+          <ListActions
+            list={list}
+            exportName={title.toLowerCase().replaceAll(" ", "-")}
+            addLabel={`Add ${resourceLabel}`}
+            onAdd={openCreateDialog}
+          />
+        }
       />
 
       <DataTable
-        rows={paginated}
-        columns={tableColumns}
-        page={currentPage}
-        pageSize={pageSize}
-        total={filtered.length}
-        onPageChange={(nextPage) => setPage(nextPage)}
+        list={list}
+        searchPlaceholder={`Search ${title.toLowerCase()}`}
         onEdit={openEditDialog}
         onDelete={openDeleteDialog}
-        onView={(item) => openEditDialog(item)}
       />
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>
-              {selectedItem ? `Edit ${resourceLabel}` : `Add ${resourceLabel}`}
-            </DialogTitle>
-            <DialogDescription>
-              Fill in the required values and save the changes.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="grid gap-4 py-2 md:grid-cols-2">
-            {formFields.map((field) => (
-              <div
-                key={field.key}
-                className={field.fullWidth ? "md:col-span-2" : ""}
-              >
-                <label className="mb-1.5 block text-sm font-medium text-foreground">
-                  {field.label}
-                  {field.required && (
-                    <span className="ml-1 text-destructive">*</span>
-                  )}
-                </label>
-
-                {field.type === "textarea" ? (
-                  <Textarea
-                    value={formState[field.key] ?? ""}
-                    onChange={(event) =>
-                      handleFieldChange(field.key, event.target.value)
-                    }
-                    placeholder={field.placeholder}
-                    className="min-h-[110px]"
-                  />
-                ) : (
-                  <Input
-                    type={field.type || "text"}
-                    value={formState[field.key] ?? ""}
-                    onChange={(event) =>
-                      handleFieldChange(field.key, event.target.value)
-                    }
-                    placeholder={field.placeholder}
-                  />
-                )}
-              </div>
-            ))}
-
-            <div className="md:col-span-2 flex items-center justify-between rounded-lg border border-border bg-muted/20 px-3 py-2">
-              <div>
-                <p className="text-sm font-medium">Status</p>
-                <p className="text-xs text-muted-foreground">
-                  Enable or disable this record.
-                </p>
-              </div>
-              <Switch
-                checked={Boolean(formState.isActive ?? true)}
-                onCheckedChange={(checked) =>
-                  handleFieldChange("isActive", checked)
-                }
-              />
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleSave} className="gap-2">
-              <PencilLine className="h-4 w-4" />
-              Save
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <FormDialog
+        open={dialogOpen}
+        onClose={() => {
+          setDialogOpen(false);
+          resetForm();
+        }}
+        title={selectedItem ? `Edit ${resourceLabel}` : `Add ${resourceLabel}`}
+        description="Fill in the required values and save the changes."
+        onSubmit={handleSave}
+      >
+        {formFields.map((field) => {
+          const props = {
+            id: `field-${field.key}`,
+            label: field.label,
+            required: field.required,
+            placeholder: field.placeholder,
+            error: errors[field.key],
+            className: field.fullWidth ? "md:col-span-2" : undefined,
+            value: formState[field.key] ?? "",
+            onChange: (event) => handleFieldChange(field.key, event.target.value),
+          };
+          return field.type === "textarea"
+            ? <TextareaField key={field.key} {...props} />
+            : <TextField key={field.key} type={field.type || "text"} {...props} />;
+        })}
+        <SwitchField
+          id="field-isActive"
+          label="Active"
+          hint="Enable or disable this record."
+          className="md:col-span-2"
+          checked={formState.isActive ?? true}
+          onChange={(checked) => handleFieldChange("isActive", checked)}
+        />
+      </FormDialog>
 
       <DeleteDialog
         open={deleteOpen}

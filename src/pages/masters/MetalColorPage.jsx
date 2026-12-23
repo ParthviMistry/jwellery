@@ -3,7 +3,7 @@ import MasterPage from "@/components/common/MasterPage";
 import { metalColors } from "@/data/mock/metalColors";
 
 const columns = [
-  { key: "id", title: "ID" },
+  { key: "id", title: "ID", exportOnly: true },
   { key: "name", title: "Name" },
   { key: "code", title: "Code" },
 ];
@@ -22,7 +22,6 @@ export default function MetalColorPage() {
       initialData={metalColors}
       columns={columns}
       formFields={formFields}
-      pageSize={8}
     />
   );
 }

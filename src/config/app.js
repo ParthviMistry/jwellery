@@ -9,6 +9,6 @@ export const brandConfig = {
   logo: {
     symbol: "regnor",
     accent: "navy",
-    wordmark: "/regnor-wordmark.svg",
+    wordmark: "/regnor-logo.webp",
   },
 };

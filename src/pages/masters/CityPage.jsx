@@ -1,23 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useFormik } from "formik";
-import { PencilLine } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select } from "@/components/ui/select";
 import CommonDialog from "@/components/common/CommonDialog";
 import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
+import ListActions from "@/components/common/ListActions";
+import FormDialog from "@/components/common/FormDialog";
+import { SelectField, TextField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
-import SearchToolbar from "@/components/common/SearchToolbar";
+import { bindField, bindSelect } from "@/lib/form";
 import { useLoader } from "@/hooks/use-loader";
+import { useTableList } from "@/hooks/useTableList";
 import { useToast } from "@/hooks/use-toast";
 import {
   createCity,
@@ -28,13 +22,9 @@ import {
 import { getStates } from "@/services/states";
 import { cityColumns } from "@/utils/constant";
 
-const pageSize = 8;
-
 const CityPage = () => {
   const [cities, setCities] = useState([]);
   const [states, setStates] = useState([]);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [statesLoading, setStatesLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -91,7 +81,7 @@ const CityPage = () => {
         setActiveDialog(null);
         setSelectedCity(null);
         resetForm();
-        setPage(1);
+        list.setPage(1);
         showToasts(
           "success",
           isEditing
@@ -143,23 +133,14 @@ const CityPage = () => {
     };
   }, []);
 
-  const filteredCities = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return cities;
-
-    return cities.filter((city) =>
-      [city.id, city.name, city.stateName, city.countryName].some((value) =>
-        `${value ?? ""}`.toLowerCase().includes(query),
-      ),
-    );
-  }, [cities, search]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredCities.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const visibleCities = filteredCities.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
-  );
+  const list = useTableList({
+    rows: cities,
+    columns: cityColumns,
+    filters: [
+      { id: "state", label: "State", value: (city) => city.stateName },
+      { id: "country", label: "Country", value: (city) => city.countryName },
+    ],
+  });
 
   const openCreateDialog = () => {
     setSelectedCity(null);
@@ -204,31 +185,32 @@ const CityPage = () => {
     }
   };
 
+  const closeForm = () => {
+    setActiveDialog(null);
+    formik.resetForm();
+    setSelectedCity(null);
+  };
+
   return (
     <div className="space-y-3">
       <PageHeader
         title="City"
         subtitle="Manage city and area master records."
-      />
-
-      <SearchToolbar
-        value={search}
-        onChange={(value) => {
-          setSearch(value);
-          setPage(1);
-        }}
-        onAdd={openCreateDialog}
-        addLabel="Add city"
-        disabled={loading || saving}
+        action={
+          <ListActions
+            list={list}
+            exportName="cities"
+            addLabel="Add city"
+            onAdd={openCreateDialog}
+            addDisabled={loading || saving}
+          />
+        }
       />
 
       <DataTable
-        rows={visibleCities}
-        columns={cityColumns}
-        page={currentPage}
-        pageSize={pageSize}
-        total={filteredCities.length}
-        onPageChange={setPage}
+        list={list}
+        searchPlaceholder="Search cities"
+        loading={loading}
         onEdit={openEditDialog}
         onDelete={(city) => {
           setSelectedCity(city);
@@ -236,126 +218,31 @@ const CityPage = () => {
         }}
       />
 
-      <CommonDialog
-        openDialog={activeDialog === "form"}
-        setOpenDialog={(open) => {
-          if (!saving) setActiveDialog(open ? "form" : null);
-        }}
-        onClose={() => {
-          formik.resetForm();
-          setSelectedCity(null);
-        }}
-        disableClose={saving}
-        header="City master"
+      <FormDialog
+        open={activeDialog === "form"}
+        onClose={closeForm}
         title={selectedCity ? "Edit city" : "Add city"}
-        subheader="Enter the city name and select its state."
+        description="Enter the city name and select its state."
+        onSubmit={formik.handleSubmit}
+        saving={saving}
         initialFocusRef={cityNameInputRef}
-        content={
-          <form onSubmit={formik.handleSubmit}>
-            <div className="grid gap-4 py-4 md:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="city-name"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  Name<span className="ml-1 text-destructive">*</span>
-                </label>
-                <Input
-                  id="city-name"
-                  ref={cityNameInputRef}
-                  name="name"
-                  value={formik.values.name}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  aria-invalid={Boolean(
-                    formik.touched.name && formik.errors.name,
-                  )}
-                  placeholder="e.g. Surat"
-                  maxLength={100}
-                />
-                {formik.touched.name && formik.errors.name && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.name}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="city-state"
-                  className="mb-1.5 block text-sm font-medium text-foreground"
-                >
-                  State<span className="ml-1 text-destructive">*</span>
-                </label>
-                <Select
-                  value={formik.values.stateId}
-                  onValueChange={(value) =>
-                    formik.setFieldValue("stateId", value)
-                  }
-                  onOpenChange={(open) => {
-                    if (!open) formik.setFieldTouched("stateId", true);
-                  }}
-                  disabled={statesLoading || saving}
-                >
-                  <SelectTrigger
-                    id="city-state"
-                    aria-invalid={Boolean(
-                      formik.touched.stateId && formik.errors.stateId,
-                    )}
-                  >
-                    <SelectValue
-                      placeholder={
-                        statesLoading ? "Loading states..." : "Select a state"
-                      }
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {states.map((state) => (
-                      <SelectItem key={state.id} value={`${state.id}`}>
-                        {state.name}
-                        {state.countryName ? ` (${state.countryName})` : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {formik.touched.stateId && formik.errors.stateId && (
-                  <p className="mt-1 text-sm text-destructive">
-                    {formik.errors.stateId}
-                  </p>
-                )}
-                {!statesLoading && states.length === 0 && (
-                  <p className="mt-1 text-sm text-destructive">
-                    No states are available. Add a state before creating a city.
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={saving}
-                onClick={() => {
-                  setActiveDialog(null);
-                  formik.resetForm();
-                  setSelectedCity(null);
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                disabled={saving || states.length === 0}
-                className="gap-2"
-              >
-                <PencilLine className="h-4 w-4" />
-                {saving ? "Saving..." : "Save"}
-              </Button>
-            </DialogFooter>
-          </form>
-        }
-      />
+        submitDisabled={states.length === 0}
+      >
+        <TextField ref={cityNameInputRef} id="city-name" label="Name" required placeholder="e.g. Surat" maxLength={100} {...bindField(formik, "name")} />
+        <SelectField
+          id="city-state"
+          label="State"
+          required
+          placeholder={statesLoading ? "Loading states…" : "Select a state"}
+          disabled={statesLoading || saving}
+          options={states.map((state) => ({
+            value: String(state.id),
+            label: state.countryName ? `${state.name} (${state.countryName})` : state.name,
+          }))}
+          hint={!statesLoading && states.length === 0 ? "No states are available. Add a state before creating a city." : undefined}
+          {...bindSelect(formik, "stateId")}
+        />
+      </FormDialog>
 
       <DeleteDialog
         open={activeDialog === "delete"}

@@ -1,9 +1,12 @@
 import React, { useState } from "react";
-import { Menu, Search, Bell, ChevronDown, ChevronRight, LogOut, User as UserIcon, Settings as SettingsIcon, Palette } from "lucide-react";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { ChevronRight, LogOut, Menu, Settings as SettingsIcon, User as UserIcon } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import CommandSearch from "@/components/layout/CommandSearch";
+import HelpMenu from "@/components/layout/HelpMenu";
 import { SidebarContent } from "@/components/layout/Sidebar";
-import { Input } from "@/components/ui/input";
+import StockNotifications from "@/components/layout/StockNotifications";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,88 +15,83 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useNavigate } from "react-router-dom";
-import { useClientTheme } from "@/context/ClientThemeContext";
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { admins } from "@/data/mockData";
+import { getInitials } from "@/lib/utils";
+
+// Demo identity until the app has real sign-in.
+const [currentUser] = admins;
+
+function Breadcrumbs({ crumbs }) {
+  const trail = crumbs[0] === "Dashboard" ? crumbs : ["Home", ...crumbs];
+
+  return (
+    <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+      <ol className="flex min-w-0 items-center gap-1.5 text-[13px]">
+        {trail.map((crumb, index) => {
+          const isLast = index === trail.length - 1;
+          return (
+            <li
+              key={crumb}
+              aria-current={isLast ? "page" : undefined}
+              className={isLast ? "flex min-w-0 items-center gap-1.5" : "hidden shrink-0 items-center gap-1.5 lg:flex"}
+            >
+              {index > 0 && (
+                <ChevronRight aria-hidden="true" className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground lg:block" />
+              )}
+              {isLast ? (
+                <span className="truncate font-semibold">{crumb}</span>
+              ) : crumb === "Home" ? (
+                <Link to="/" className="text-muted-foreground hover:text-foreground hover:underline">Home</Link>
+              ) : (
+                <span className="text-muted-foreground">{crumb}</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
 
 export default function Topbar({ crumbs = [] }) {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
-  const { selectedId, selectedTheme, setClientTheme, themeOptions } = useClientTheme();
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-card/90 px-4 backdrop-blur sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-card px-4 sm:gap-3 sm:px-5">
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
-          <button
-            className="flex h-9 w-9 items-center justify-center rounded-md text-foreground transition-colors hover:bg-secondary md:hidden"
-            aria-label="Open menu"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
+          <Button variant="ghost" size="icon" aria-label="Open menu" className="-ml-2 md:hidden">
+            <Menu className="size-5" />
+          </Button>
         </SheetTrigger>
-        <SheetContent side="left" className="p-0">
+        <SheetContent side="left" className="w-[264px] p-0">
+          <SheetTitle className="sr-only">Menu</SheetTitle>
+          <SheetDescription className="sr-only">Main navigation</SheetDescription>
           <SidebarContent onNavigate={() => setOpen(false)} />
         </SheetContent>
       </Sheet>
 
-      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-        <ol className="flex min-w-0 items-center gap-1.5 text-sm">
-          {crumbs.map((crumb, index) => {
-            const isLast = index === crumbs.length - 1;
-            return (
-              <li
-                key={crumb}
-                className={isLast ? "flex min-w-0 items-center gap-1.5" : "hidden shrink-0 items-center gap-1.5 sm:flex"}
-              >
-                {index > 0 && <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground/60 sm:block" />}
-                <span className={isLast ? "truncate font-medium text-foreground" : "text-muted-foreground"}>{crumb}</span>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
-
-      <div className="relative hidden sm:block">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input placeholder="Search orders, products…" className="w-56 border-transparent bg-muted pl-8 shadow-none lg:w-72" />
-      </div>
-{/* 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button className="flex items-center gap-2 rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium transition-colors hover:bg-secondary">
-            <Palette className="h-4 w-4 text-primary" />
-            <span className="hidden sm:inline">{selectedTheme?.label || selectedId}</span>
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52">
-          <DropdownMenuLabel>Client theme</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          {themeOptions.map((theme) => (
-            <DropdownMenuItem
-              key={theme.value}
-              onClick={() => setClientTheme(theme.value)}
-              className={selectedId === theme.value ? "bg-secondary" : ""}
-            >
-              {theme.label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu> */}
-
-      <button className="relative flex h-9 w-9 items-center justify-center rounded-md transition-colors hover:bg-secondary" aria-label="Notifications">
-        <Bell className="h-[18px] w-[18px]" />
-        <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-gold ring-2 ring-card" />
-      </button>
+      <Breadcrumbs crumbs={crumbs} />
+      <CommandSearch />
+      <HelpMenu />
+      <StockNotifications />
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="flex items-center gap-2 rounded-md py-1 pl-1 pr-2 transition-colors hover:bg-secondary">
-            <Avatar className="h-8 w-8">
-              <AvatarFallback>PM</AvatarFallback>
+          <button
+            type="button"
+            aria-label={`Account menu for ${currentUser.name}`}
+            className="flex shrink-0 items-center gap-2.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+          >
+            <Avatar>
+              <AvatarFallback className="bg-ink text-gold">{getInitials(currentUser.name)}</AvatarFallback>
             </Avatar>
-            <span className="hidden text-sm font-medium sm:inline">Parthvi Mistry</span>
-            <ChevronDown className="hidden h-3.5 w-3.5 text-muted-foreground sm:inline" />
+            <span className="hidden leading-tight lg:block">
+              <span className="block text-[13px] font-semibold">{currentUser.name}</span>
+              <span className="block text-xs text-muted-foreground">{currentUser.role}</span>
+            </span>
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

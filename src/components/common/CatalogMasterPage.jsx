@@ -1,34 +1,66 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
+import FormDialog from "@/components/common/FormDialog";
+import { SelectField, SwitchField, TextField, TextareaField } from "@/components/common/FormField";
+import ListActions from "@/components/common/ListActions";
 import PageHeader from "@/components/common/PageHeader";
+import ProductThumbnail from "@/components/common/ProductThumbnail";
+import StatusBadge from "@/components/common/StatusBadge";
+import { useTableList } from "@/hooks/useTableList";
+import { validateFields } from "@/lib/form";
+import { cn } from "@/lib/utils";
 import { deleteCatalogItem, getCatalogItems, saveCatalogItem } from "@/services/catalog";
-import { getApiError } from "@/services/purchases";
+import { getApiError, getProducts } from "@/services/purchases";
+import { statusFilter } from "@/utils/constant";
 
 const emptyForm = { name: "", description: "", image: "", logo: "", website: "", categoryId: "", isActive: true };
+
+const isImageField = (field) => ["image", "logo"].includes(field.key);
+
+// Which product field names the record, so each screen can show how many products use it.
+const productFields = {
+  categories: "category",
+  subcategories: "subcategory",
+  "product-types": "productType",
+  styles: "productStyle",
+  brands: "brand",
+};
+
+function ProductCountCard({ records }) {
+  const largest = [...records].filter((record) => record.productCount > 0)
+    .sort((a, b) => b.productCount - a.productCount)
+    .slice(0, 8);
+  if (largest.length === 0) return null;
+
+  return (
+    <Card>
+      <CardHeader><CardTitle>Products in each</CardTitle></CardHeader>
+      <CardContent>
+        <ul className="space-y-1">
+          {largest.map((record) => (
+            <li key={record.id} className="grid h-8 grid-cols-[minmax(0,6.5rem)_1fr_2rem] items-center gap-3 text-[13px]">
+              <span className="truncate" title={record.name}>{record.name}</span>
+              <span
+                aria-hidden="true"
+                className="h-3.5 min-w-0.5 rounded-r bg-primary"
+                style={{ width: `${(record.productCount / largest[0].productCount) * 100}%` }}
+              />
+              <span className="text-right font-semibold tabular-nums">{record.productCount}</span>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function CatalogMasterPage({ resource, title, subtitle, fields = [] }) {
   const [records, setRecords] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [search, setSearch] = useState("");
+  const [products, setProducts] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [selected, setSelected] = useState(null);
   const [toDelete, setToDelete] = useState(null);
@@ -37,10 +69,13 @@ export default function CatalogMasterPage({ resource, title, subtitle, fields = 
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [loadError, setLoadError] = useState("");
   const [deleteError, setDeleteError] = useState("");
 
   async function loadRecords() {
-    setError("");
+    setLoading(true);
+    setLoadError("");
     try {
       const [items, categoryItems] = await Promise.all([
         getCatalogItems(resource),
@@ -49,7 +84,7 @@ export default function CatalogMasterPage({ resource, title, subtitle, fields = 
       setRecords(items);
       setCategories(categoryItems);
     } catch (requestError) {
-      setError(getApiError(requestError));
+      setLoadError(getApiError(requestError));
     } finally {
       setLoading(false);
     }
@@ -59,21 +94,61 @@ export default function CatalogMasterPage({ resource, title, subtitle, fields = 
     loadRecords();
   }, [resource]);
 
-  const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return records;
-    return records.filter((record) =>
-      [record.name, record.description, record.categoryName, record.website]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(query)),
-    );
-  }, [records, search]);
-  const visibleFields = fields.filter((field) => field.list !== false);
+  // Product counts are an extra, so the list still works when they can't be loaded.
+  useEffect(() => {
+    let active = true;
+    getProducts(undefined, true)
+      .then((items) => active && setProducts(items))
+      .catch(() => active && setProducts(null));
+    return () => { active = false; };
+  }, []);
+
+  const productField = productFields[resource];
+  const rows = products
+    ? records.map((record) => ({
+        ...record,
+        productCount: products.filter(
+          (product) =>
+            product[productField] === record.name &&
+            // Two categories can have a subcategory with the same name.
+            (resource !== "subcategories" || !record.categoryName || product.category === record.categoryName),
+        ).length,
+      }))
+    : records;
+
+  const formFields = fields.filter((field) => field.form !== false);
+  const shownFields = fields.filter((field) => field.list !== false);
+  const nameField = shownFields.find((field) => field.key === "name");
+  const list = useTableList({
+    rows,
+    columns: [
+      ...shownFields.filter(isImageField).map((field) => ({
+        key: field.key,
+        title: "Image",
+        image: true,
+        render: (record) => <ProductThumbnail product={{ images: [record[field.key] || record.image].filter(Boolean) }} />,
+      })),
+      { key: "name", title: nameField.label, primary: true },
+      ...shownFields
+        .filter((field) => field !== nameField && !isImageField(field))
+        .map((field) => ({ key: field.key, title: field.label })),
+      ...(products ? [{ key: "productCount", title: "Products", align: "right" }] : []),
+      { key: "isActive", title: "Status", value: statusFilter.value, render: (record) => <StatusBadge isActive={record.isActive} /> },
+    ],
+    filters: [
+      ...(resource === "subcategories"
+        ? [{ id: "category", label: "Category", value: (record) => record.categoryName }]
+        : []),
+      statusFilter,
+    ],
+  });
+  const showCounts = Boolean(products) && !loading && !loadError && rows.some((record) => record.productCount > 0);
 
   function openCreate() {
     setSelected(null);
     setForm({ ...emptyForm, categoryId: categories[0] ? String(categories[0].id) : "" });
     setError("");
+    setFieldErrors({});
     setDialogOpen(true);
   }
 
@@ -89,11 +164,16 @@ export default function CatalogMasterPage({ resource, title, subtitle, fields = 
       isActive: record.isActive ?? true,
     });
     setError("");
+    setFieldErrors({});
     setDialogOpen(true);
   }
 
   async function handleSave(event) {
     event.preventDefault();
+    const errors = validateFields(formFields, form);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
     setSaving(true);
     setError("");
     try {
@@ -135,84 +215,90 @@ export default function CatalogMasterPage({ resource, title, subtitle, fields = 
     }
   }
 
+  function update(key, value) {
+    setForm((current) => ({ ...current, [key]: value }));
+    setFieldErrors((current) => ({ ...current, [key]: undefined }));
+  }
+
   function renderField(field) {
+    const props = {
+      id: field.key,
+      label: field.label,
+      required: field.required,
+      error: fieldErrors[field.key],
+      className: field.fullWidth ? "md:col-span-2" : undefined,
+      value: form[field.key] || "",
+    };
     if (field.key === "categoryId") {
       return (
-        <Select value={form.categoryId} onValueChange={(value) => setForm((current) => ({ ...current, categoryId: value }))}>
-          <SelectTrigger><SelectValue placeholder="Choose a category" /></SelectTrigger>
-          <SelectContent>
-            {categories.filter((item) => item.isActive).map((item) => (
-              <SelectItem key={item.id} value={String(item.id)}>{item.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SelectField
+          key={field.key}
+          {...props}
+          placeholder="Choose a category"
+          options={categories
+            .filter((item) => item.isActive || String(item.id) === form.categoryId)
+            .map((item) => ({ value: String(item.id), label: item.name }))}
+          onChange={(value) => update(field.key, value)}
+        />
       );
     }
+    const onChange = (event) => update(field.key, event.target.value);
     if (field.key === "description") {
-      return <Textarea id={field.key} maxLength={1000} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} />;
+      return <TextareaField key={field.key} {...props} maxLength={1000} onChange={onChange} />;
     }
-    return <Input id={field.key} type={field.type || "text"} maxLength={field.maxLength} required={field.required} value={form[field.key] || ""} onChange={(event) => setForm((current) => ({ ...current, [field.key]: event.target.value }))} />;
+    return <TextField key={field.key} {...props} type={field.type || "text"} maxLength={field.maxLength} onChange={onChange} />;
   }
 
   return (
     <div className="space-y-4">
-      <PageHeader title={title} subtitle={subtitle} />
-      <Card><CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input aria-label={`Search ${title}`} placeholder={`Search ${title.toLowerCase()}`} value={search} onChange={(event) => setSearch(event.target.value)} className="pl-8" />
-        </div>
-        <Button variant="gold" onClick={openCreate}><Plus className="mr-2 h-4 w-4" />Add {title}</Button>
-      </CardContent></Card>
-      <Card><CardContent className="p-0">
-        {error && <p role="alert" className="p-4 text-sm text-destructive">{error}</p>}
-        <Table>
-          <TableHeader><TableRow>
-            {visibleFields.map((field) => <TableHead key={field.key}>{field.label}</TableHead>)}
-            <TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead>
-          </TableRow></TableHeader>
-          <TableBody>
-            {loading ? <TableRow><TableCell colSpan={visibleFields.length + 2} className="py-10 text-center text-muted-foreground">Loading {title.toLowerCase()}…</TableCell></TableRow>
-              : filtered.map((record) => <TableRow key={record.id}>
-                {visibleFields.map((field) => <TableCell key={field.key}>{["image", "logo"].includes(field.key) ? ((record[field.key] || record.image) ? <a href={record[field.key] || record.image} target="_blank" rel="noreferrer" className="text-gold-deep underline">View image</a> : "—") : record[field.key] || "—"}</TableCell>)}
-                <TableCell><Badge variant={record.isActive ? "success" : "secondary"}>{record.isActive ? "Active" : "Inactive"}</Badge></TableCell>
-                <TableCell className="text-right">
-                  <Button variant="ghost" size="icon" aria-label={`Edit ${record.name}`} onClick={() => openEdit(record)}><Pencil className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" aria-label={`Delete ${record.name}`} onClick={() => { setToDelete(record); setDeleteError(""); }}><Trash2 className="h-4 w-4" /></Button>
-                </TableCell>
-              </TableRow>)}
-            {!loading && filtered.length === 0 && <TableRow><TableCell colSpan={visibleFields.length + 2} className="py-10 text-center text-muted-foreground">No {title.toLowerCase()} found.</TableCell></TableRow>}
-          </TableBody>
-        </Table>
-      </CardContent></Card>
+      <PageHeader
+        title={title}
+        subtitle={subtitle}
+        action={
+          <ListActions
+            list={list}
+            exportName={resource}
+            addLabel={`Add ${title.toLowerCase()}`}
+            onAdd={openCreate}
+            addDisabled={loading}
+          />
+        }
+      />
+      <div className={cn("grid items-start gap-4", showCounts && "xl:grid-cols-[minmax(0,1fr)_300px]")}>
+        <DataTable
+          list={list}
+          searchPlaceholder={`Search ${title.toLowerCase()}`}
+          loading={loading}
+          error={loadError}
+          onRetry={loadRecords}
+          onEdit={openEdit}
+          onDelete={(record) => {
+            setToDelete(record);
+            setDeleteError("");
+          }}
+        />
+        {showCounts && <ProductCountCard records={rows} />}
+      </div>
 
-      <Dialog open={dialogOpen} onOpenChange={(open) => !saving && setDialogOpen(open)}>
-        <DialogContent className="max-w-2xl">
-          <form onSubmit={handleSave}>
-            <DialogHeader>
-              <DialogTitle>{selected ? `Edit ${title}` : `Add ${title}`}</DialogTitle>
-              <DialogDescription>Enter the catalog details and status.</DialogDescription>
-            </DialogHeader>
-            {error && <p role="alert" className="my-3 rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
-            <div className="grid gap-4 py-4 sm:grid-cols-2">
-              {fields.filter((field) => field.form !== false).map((field) => (
-                <div key={field.key} className={field.fullWidth ? "space-y-1.5 sm:col-span-2" : "space-y-1.5"}>
-                  <Label htmlFor={field.key}>{field.label}{field.required && " *"}</Label>
-                  {renderField(field)}
-                </div>
-              ))}
-              <div className="flex items-center justify-between rounded-md border p-3 sm:col-span-2">
-                <div><p className="text-sm font-medium">Active</p><p className="text-xs text-muted-foreground">Inactive items cannot be selected for new products.</p></div>
-                <Switch checked={Boolean(form.isActive)} onCheckedChange={(checked) => setForm((current) => ({ ...current, isActive: checked }))} />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>Cancel</Button>
-              <Button type="submit" variant="gold" disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <FormDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        title={`${selected ? "Edit" : "Add"} ${title.toLowerCase()}`}
+        description="Enter the catalog details and status."
+        onSubmit={handleSave}
+        saving={saving}
+        error={error}
+      >
+        {formFields.map(renderField)}
+        <SwitchField
+          id="isActive"
+          label="Active"
+          hint="Inactive items cannot be selected for new products."
+          className="md:col-span-2"
+          checked={Boolean(form.isActive)}
+          onChange={(checked) => update("isActive", checked)}
+        />
+      </FormDialog>
 
       <DeleteDialog open={Boolean(toDelete)} onOpenChange={(open) => { if (!deleting && !open) { setToDelete(null); setDeleteError(""); } }} onConfirm={handleDelete} itemName={title.toLowerCase()} description="This item will be deactivated. Items linked to products cannot be deleted." confirmDisabled={deleting} error={deleteError} />
     </div>

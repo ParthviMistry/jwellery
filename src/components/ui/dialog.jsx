@@ -35,7 +35,7 @@ const DialogContent = React.forwardRef(
           "fixed left-[50%] top-[50%] z-50",
           "grid w-[calc(100%-2rem)] max-w-lg",
           "-translate-x-1/2 -translate-y-1/2",
-          "gap-4 rounded-2xl border border-border",
+          "gap-4 rounded-lg border border-border",
           "bg-card p-6 shadow-overlay",
           "max-h-[90vh] overflow-y-auto",
           "scrollbar-thin",

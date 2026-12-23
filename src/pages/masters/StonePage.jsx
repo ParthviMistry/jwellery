@@ -1,26 +1,19 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useFormik } from "formik";
 import { ArrowLeft, PencilLine } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select } from "@/components/ui/select";
 import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
+import ListActions from "@/components/common/ListActions";
+import { SelectField, SwitchField, TextField, TextareaField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
-import SearchToolbar from "@/components/common/SearchToolbar";
+import { bindField, bindSelect, focusFirstError } from "@/lib/form";
 import { useLoader } from "@/hooks/use-loader";
+import { useTableList } from "@/hooks/useTableList";
 import { useToast } from "@/hooks/use-toast";
 import { getShapes } from "@/services/shapes";
 import {
@@ -35,8 +28,8 @@ import {
   stoneDecimalFields,
   stoneEnumOptions,
   stoneNonNegativeDecimalFields,
-  stonePageSize,
   stoneTextFields,
+  getAvailability,
 } from "@/utils/constant";
 
 const splitLines = (value) =>
@@ -137,8 +130,6 @@ const StonePage = () => {
   const isFormPage = isAddPage || isEditPage;
   const [stones, setStones] = useState([]);
   const [shapes, setShapes] = useState([]);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -332,7 +323,7 @@ const StonePage = () => {
         setActiveDialog(null);
         setSelectedStone(null);
         resetForm({ values: emptyStoneForm });
-        setPage(1);
+        list.setPage(1);
         if (isFormPage) navigate("/stone/stone-master");
         showToasts(
           "success",
@@ -390,34 +381,17 @@ const StonePage = () => {
     formik.resetForm({ values: stoneToForm(stone) });
   }, [editStoneId, formik.resetForm, isEditPage, loading, navigate, stones]);
 
-  const filteredStones = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return stones;
-    return stones.filter((stone) =>
-      [
-        stone.id,
-        stone.stockId,
-        stone.stoneType,
-        stone.shapeName,
-        stone.lab,
-        stone.report,
-        stone.colorType,
-        stone.colorCode,
-        stone.clarity,
-        stone.growthType,
-      ].some((value) => `${value ?? ""}`.toLowerCase().includes(query)),
-    );
-  }, [stones, search]);
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredStones.length / stonePageSize),
-  );
-  const currentPage = Math.min(page, totalPages);
-  const visibleStones = filteredStones.slice(
-    (currentPage - 1) * stonePageSize,
-    currentPage * stonePageSize,
-  );
+  const list = useTableList({
+    rows: stones,
+    columns: stoneColumns,
+    filters: [
+      { id: "shape", label: "Shape", value: (stone) => stone.shapeName },
+      { id: "type", label: "Type", value: (stone) => stone.stoneType },
+      { id: "clarity", label: "Clarity", value: (stone) => stone.clarity },
+      { id: "availability", label: "Availability", value: getAvailability },
+    ],
+    searchText: (stone) => [stone.lab, stone.report, stone.colorType, stone.growthType].join(" "),
+  });
 
   const openCreatePage = () => {
     setSelectedStone(null);
@@ -463,97 +437,34 @@ const StonePage = () => {
   };
 
   const renderTextField = (key, label, maxLength, required = false) => (
-    <div key={key}>
-      <label
-        htmlFor={`stone-${key}`}
-        className="mb-1.5 block text-sm font-medium text-foreground"
-      >
-        {label}
-        {required && <span className="ml-1 text-destructive">*</span>}
-      </label>
-      <Input
-        id={`stone-${key}`}
-        ref={key === "stockId" ? stockIdInputRef : undefined}
-        name={key}
-        value={formik.values[key]}
-        onChange={formik.handleChange}
-        onBlur={formik.handleBlur}
-        maxLength={maxLength}
-        disabled={saving}
-        aria-invalid={Boolean(formik.touched[key] && formik.errors[key])}
-      />
-      {formik.touched[key] && formik.errors[key] && (
-        <p className="mt-1 text-sm text-destructive">{formik.errors[key]}</p>
-      )}
-    </div>
+    <TextField
+      key={key}
+      ref={key === "stockId" ? stockIdInputRef : undefined}
+      id={`stone-${key}`}
+      label={label}
+      required={required}
+      maxLength={maxLength}
+      disabled={saving}
+      {...bindField(formik, key)}
+    />
   );
 
   const renderDecimalField = ([key, label, required]) => (
-    <div key={key}>
-      <label
-        htmlFor={`stone-${key}`}
-        className="mb-1.5 block text-sm font-medium text-foreground"
-      >
-        {label}
-        {required && <span className="ml-1 text-destructive">*</span>}
-      </label>
-      <Input
-        id={`stone-${key}`}
-        name={key}
-        type="number"
-        min={stoneNonNegativeDecimalFields.has(key) ? "0" : undefined}
-        step="any"
-        value={formik.values[key]}
-        onChange={formik.handleChange}
-        onBlur={formik.handleBlur}
-        disabled={saving}
-        aria-invalid={Boolean(formik.touched[key] && formik.errors[key])}
-      />
-      {formik.touched[key] && formik.errors[key] && (
-        <p className="mt-1 text-sm text-destructive">{formik.errors[key]}</p>
-      )}
-    </div>
+    <TextField
+      key={key}
+      id={`stone-${key}`}
+      label={label}
+      required={required}
+      type="number"
+      min={stoneNonNegativeDecimalFields.has(key) ? "0" : undefined}
+      step="any"
+      disabled={saving}
+      {...bindField(formik, key)}
+    />
   );
 
   const renderEnumSelect = (key, label, options) => (
-    <div key={key}>
-      <label
-        htmlFor={`stone-${key}`}
-        className="mb-1.5 block text-sm font-medium text-foreground"
-      >
-        {label}
-        <span className="ml-1 text-destructive">*</span>
-      </label>
-      <Select
-        value={formik.values[key]}
-        onValueChange={(value) => {
-          formik.setFieldValue(key, value);
-          formik.setFieldTouched(key, true, false);
-        }}
-        disabled={saving}
-      >
-        <SelectTrigger
-          id={`stone-${key}`}
-          aria-invalid={Boolean(
-            (formik.touched[key] || formik.submitCount > 0) &&
-            formik.errors[key],
-          )}
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((option) => (
-            <SelectItem key={option} value={option}>
-              {option}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      {(formik.touched[key] || formik.submitCount > 0) &&
-        formik.errors[key] && (
-          <p className="mt-1 text-sm text-destructive">{formik.errors[key]}</p>
-        )}
-    </div>
+    <SelectField key={key} id={`stone-${key}`} label={label} required options={options} disabled={saving} {...bindSelect(formik, key)} />
   );
 
   const handleColorTypeChange = (colorType) => {
@@ -590,27 +501,15 @@ const StonePage = () => {
             [linksKey, "Media URL(s)", "https://example.com/media-file"],
             [pathsKey, "Storage path(s)", "uploads/media-file"],
           ].map(([key, label, placeholder]) => (
-            <div key={key}>
-              <label
-                htmlFor={`stone-${key}`}
-                className="mb-1.5 block text-sm font-medium text-foreground"
-              >
-                {label}
-              </label>
-              <Textarea
-                id={`stone-${key}`}
-                name={key}
-                value={formik.values[key]}
-                onChange={formik.handleChange}
-                onBlur={formik.handleBlur}
-                placeholder={placeholder}
-                disabled={saving}
-                className="min-h-20"
-              />
-              <p className="mt-1 text-xs text-muted-foreground">
-                Enter one value per line.
-              </p>
-            </div>
+            <TextareaField
+              key={key}
+              id={`stone-${key}`}
+              label={label}
+              hint="Enter one value per line."
+              placeholder={placeholder}
+              disabled={saving}
+              {...bindField(formik, key)}
+            />
           ))}
         </div>
         <MediaPreview key={previewUrl} type={type} src={previewUrl} />
@@ -619,41 +518,28 @@ const StonePage = () => {
   };
 
   const stoneForm = (
-    <form onSubmit={formik.handleSubmit} className="space-y-6">
+    <form
+      onSubmit={(event) => {
+        formik.handleSubmit(event);
+        focusFirstError(event.currentTarget);
+      }}
+      className="space-y-6"
+      noValidate
+    >
       <section className="space-y-3">
         <h3 className="text-sm font-semibold">Identification</h3>
         <div className="grid gap-4 md:grid-cols-3">
           {renderTextField("stockId", "Stock ID", 100, true)}
           {renderTextField("stoneType", "Stone Type", 100, true)}
-          <div>
-            <label
-              htmlFor="stone-shape"
-              className="mb-1.5 block text-sm font-medium text-foreground"
-            >
-              Shape<span className="ml-1 text-destructive">*</span>
-            </label>
-            <Select
-              value={formik.values.shapeId}
-              onValueChange={(value) => formik.setFieldValue("shapeId", value)}
-              disabled={saving}
-            >
-              <SelectTrigger id="stone-shape">
-                <SelectValue placeholder="Select shape" />
-              </SelectTrigger>
-              <SelectContent>
-                {shapes.map((shape) => (
-                  <SelectItem key={shape.id} value={`${shape.id}`}>
-                    {shape.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {formik.touched.shapeId && formik.errors.shapeId && (
-              <p className="mt-1 text-sm text-destructive">
-                {formik.errors.shapeId}
-              </p>
-            )}
-          </div>
+          <SelectField
+            id="stone-shape"
+            label="Shape"
+            required
+            placeholder="Select shape"
+            options={shapes.map((shape) => ({ value: String(shape.id), label: shape.name }))}
+            disabled={saving}
+            {...bindSelect(formik, "shapeId")}
+          />
           {renderTextField("lab", "Lab", 50)}
           {renderTextField("report", "Report", 100)}
           {renderEnumSelect(
@@ -668,30 +554,15 @@ const StonePage = () => {
         <h3 className="text-sm font-semibold">Grading and dimensions</h3>
         <div className="grid gap-4 md:grid-cols-4">
           {renderDecimalField(stoneDecimalFields[0])}
-          <div>
-            <label
-              htmlFor="stone-colorType"
-              className="mb-1.5 block text-sm font-medium text-foreground"
-            >
-              Color Type<span className="ml-1 text-destructive">*</span>
-            </label>
-            <Select
-              value={formik.values.colorType}
-              onValueChange={handleColorTypeChange}
-              disabled={saving}
-            >
-              <SelectTrigger id="stone-colorType">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {stoneEnumOptions.colorType.map((option) => (
-                  <SelectItem key={option} value={option}>
-                    {option}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <SelectField
+            id="stone-colorType"
+            label="Color Type"
+            required
+            options={stoneEnumOptions.colorType}
+            disabled={saving}
+            value={formik.values.colorType}
+            onChange={handleColorTypeChange}
+          />
           {renderEnumSelect(
             "colorCode",
             `${formik.values.colorType} Color Code`,
@@ -753,47 +624,18 @@ const StonePage = () => {
 
       <section className="space-y-3">
         <h3 className="text-sm font-semibold">Description and availability</h3>
-        <div>
-          <label
-            htmlFor="stone-description"
-            className="mb-1.5 block text-sm font-medium text-foreground"
-          >
-            Description
-          </label>
-          <Textarea
-            id="stone-description"
-            name="description"
-            value={formik.values.description}
-            onChange={formik.handleChange}
-            onBlur={formik.handleBlur}
-            maxLength={4000}
-            disabled={saving}
-            className="min-h-24"
-          />
-          {formik.touched.description && formik.errors.description && (
-            <p className="mt-1 text-sm text-destructive">
-              {formik.errors.description}
-            </p>
-          )}
-        </div>
-        <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
-          <div>
-            <p className="text-sm font-medium">Available</p>
-            <p className="text-xs text-muted-foreground">
-              Whether this stone can be selected for sale.
-            </p>
-          </div>
-          <Switch
-            checked={formik.values.isAvailable}
-            onCheckedChange={(checked) =>
-              formik.setFieldValue("isAvailable", checked)
-            }
-            disabled={saving}
-          />
-        </div>
+        <TextareaField id="stone-description" label="Description" maxLength={4000} disabled={saving} inputClassName="min-h-24" {...bindField(formik, "description")} />
+        <SwitchField
+          id="stone-isAvailable"
+          label="Available"
+          hint="Whether this stone can be selected for sale."
+          checked={formik.values.isAvailable}
+          onChange={(checked) => formik.setFieldValue("isAvailable", checked)}
+          disabled={saving}
+        />
       </section>
 
-      <DialogFooter className="sticky bottom-0 border-t border-border bg-card py-4">
+      <div className="sticky bottom-0 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end border-t border-border bg-card py-4">
         <Button
           type="button"
           variant="outline"
@@ -806,7 +648,7 @@ const StonePage = () => {
           <PencilLine className="h-4 w-4" />
           {saving ? "Saving..." : "Save stone"}
         </Button>
-      </DialogFooter>
+      </div>
     </form>
   );
 
@@ -862,18 +704,17 @@ const StonePage = () => {
       <PageHeader
         title="Stone Master"
         subtitle="Manage stones, specifications, shape, certificates, and product media."
+        action={
+          <ListActions
+            list={list}
+            exportName="stones"
+            addLabel="Add stone"
+            onAdd={openCreatePage}
+            addDisabled={loading || saving || shapes.length === 0}
+          />
+        }
       />
 
-      <SearchToolbar
-        value={search}
-        onChange={(value) => {
-          setSearch(value);
-          setPage(1);
-        }}
-        onAdd={openCreatePage}
-        addLabel="Add stone"
-        disabled={loading || saving || shapes.length === 0}
-      />
       {!loading && shapes.length === 0 && (
         <p className="text-sm text-muted-foreground">
           Add a shape in Shape Master before creating a stone.
@@ -881,12 +722,9 @@ const StonePage = () => {
       )}
 
       <DataTable
-        rows={visibleStones}
-        columns={stoneColumns}
-        page={currentPage}
-        pageSize={stonePageSize}
-        total={filteredStones.length}
-        onPageChange={setPage}
+        list={list}
+        searchPlaceholder="Search stones"
+        loading={loading}
         onEdit={openEditPage}
         onDelete={(stone) => {
           setSelectedStone(stone);

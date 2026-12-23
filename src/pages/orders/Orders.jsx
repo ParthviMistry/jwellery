@@ -1,134 +1,131 @@
-import React, { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Search, Eye } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell,
-} from "@/components/ui/table";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
+import React from "react";
+import { Copy, Eye, UserRound } from "lucide-react";
+import { Link, Outlet } from "react-router-dom";
+import { toast } from "sonner";
+import DataTable from "@/components/common/DataTable";
+import FilterTabs from "@/components/common/FilterTabs";
+import KpiStrip from "@/components/common/KpiStrip";
+import ListActions from "@/components/common/ListActions";
 import PageHeader from "@/components/common/PageHeader";
-import { orders, statusStyles } from "@/data/mockData";
+import ProductThumbnail from "@/components/common/ProductThumbnail";
+import { Badge } from "@/components/ui/badge";
+import { customers, orders, statusStyles } from "@/data/mockData";
+import { useTableList } from "@/hooks/useTableList";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 const statuses = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"];
 
-export default function Orders() {
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("all");
+const getCity = (order) => customers.find((customer) => customer.id === order.customerId)?.location.split(",")[0] ?? "";
 
-  const filtered = useMemo(() => {
-    return orders.filter((o) => {
-      const matchesQuery =
-        o.id.toLowerCase().includes(query.toLowerCase()) ||
-        o.customer.toLowerCase().includes(query.toLowerCase());
-      const matchesStatus = status === "all" || o.status === status;
-      return matchesQuery && matchesStatus;
-    });
-  }, [query, status]);
+const openOrders = orders.filter((order) => ["Pending", "Processing", "Shipped"].includes(order.status));
+const unpaidOrders = orders.filter((order) => order.payment === "Unpaid" && order.status !== "Cancelled");
+
+const summary = [
+  { label: "Open orders", value: openOrders.length },
+  { label: "In processing", value: orders.filter((order) => order.status === "Processing").length },
+  { label: "Payment pending", value: unpaidOrders.length },
+  { label: "Balance to collect", value: formatCurrency(unpaidOrders.reduce((sum, order) => sum + order.total, 0)) },
+];
+
+const columns = [
+  {
+    id: "id",
+    name: "Order ID",
+    cellClassName: "whitespace-nowrap",
+    render: (order) => <Link to={`/orders/${order.id}`} className="font-medium text-primary hover:underline">{order.id}</Link>,
+  },
+  {
+    id: "customer",
+    name: "Customer",
+    render: (order) => (
+      <>
+        {order.customer}
+        <span className="block text-xs text-muted-foreground">{getCity(order)}</span>
+      </>
+    ),
+  },
+  { id: "city", name: "City", value: getCity, exportOnly: true },
+  {
+    id: "product",
+    name: "Product",
+    value: (order) => order.items.map((item) => item.name).join(", "),
+    render: (order) => (
+      <span className="flex items-center gap-3 md:min-w-52">
+        <ProductThumbnail product={order.items[0]} />
+        <span>
+          {order.items[0].name}
+          {order.items.length > 1 && (
+            <span className="block text-xs text-muted-foreground">and {order.items.length - 1} more</span>
+          )}
+        </span>
+      </span>
+    ),
+  },
+  { id: "date", name: "Order date", cellClassName: "whitespace-nowrap", render: (order) => formatDate(order.date) },
+  { id: "payment", name: "Payment", render: (order) => <Badge variant={statusStyles[order.payment]}>{order.payment}</Badge> },
+  { id: "status", name: "Order status", render: (order) => <Badge variant={statusStyles[order.status]}>{order.status}</Badge> },
+  { id: "total", name: "Total", align: "right", render: (order) => <span className="font-medium">{formatCurrency(order.total)}</span> },
+];
+
+const filters = [
+  { id: "status", label: "Status", value: (order) => order.status, options: statuses },
+  { id: "payment", label: "Payment", value: (order) => order.payment, options: ["Paid", "Unpaid", "Refunded"] },
+];
+
+async function copyOrderId(id) {
+  try {
+    await navigator.clipboard.writeText(id);
+    toast.success(`${id} copied`);
+  } catch {
+    toast.error("Couldn't copy. Your browser blocked clipboard access.");
+  }
+}
+
+export default function Orders() {
+  const list = useTableList({
+    rows: orders,
+    columns,
+    filters,
+    dateOf: (order) => order.date,
+    initialSort: { id: "date", ascending: false },
+  });
 
   return (
     <div className="space-y-4">
       <PageHeader
         title="Orders"
         subtitle="Track payment and delivery for every order."
+        action={<ListActions list={list} exportName="orders" />}
       />
-      <Card>
-        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Search order ID or customer…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="pl-8"
-            />
-          </div>
-          <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger className="sm:w-44">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
-              {statuses.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </CardContent>
-      </Card>
+      <KpiStrip items={summary} />
 
-      <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Order</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Payment</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-                <TableHead className="w-10" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((o) => (
-                <TableRow key={o.id}>
-                  <TableCell className="font-mono text-xs font-medium">
-                    {o.id}
-                  </TableCell>
-                  <TableCell className="text-sm">{o.customer}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {formatDate(o.date)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={statusStyles[o.payment]}>{o.payment}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={statusStyles[o.status]}>{o.status}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
-                    {formatCurrency(o.total)}
-                  </TableCell>
-                  <TableCell>
-                    <Button variant="ghost" size="icon" asChild>
-                      <Link to={`/orders/${o.id}`} aria-label={`View ${o.id}`}>
-                        <Eye className="h-4 w-4" />
-                      </Link>
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {filtered.length === 0 && (
-                <TableRow>
-                  <TableCell
-                    colSpan={7}
-                    className="py-10 text-center text-sm text-muted-foreground"
-                  >
-                    No orders match your filters.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <DataTable
+        list={list}
+        searchPlaceholder="Search order, customer, product"
+        hiddenFilters={["status"]}
+        tabs={
+          <FilterTabs
+            label="Filter orders by status"
+            value={list.filterValues.status || ""}
+            onChange={(status) => list.setFilter("status", status)}
+            items={["", ...statuses].map((status) => ({
+              id: status,
+              label: status || "All",
+              count: list.countFor("status", status),
+            }))}
+          />
+        }
+        actions={(order) => ({
+          name: order.id,
+          view: `/orders/${order.id}`,
+          menu: [
+            { label: "View details", icon: Eye, to: `/orders/${order.id}` },
+            { label: "View customer", icon: UserRound, to: `/customers/${order.customerId}` },
+            { label: "Copy order ID", icon: Copy, onSelect: () => copyOrderId(order.id) },
+          ],
+        })}
+      />
+      <Outlet />
     </div>
   );
 }

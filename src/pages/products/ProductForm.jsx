@@ -1,18 +1,18 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, ImageOff, ImagePlus, Plus, Star, X } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { AlertTriangle, ArrowLeft, ArrowRight, CircleAlert, ImageOff, ImagePlus, Plus, Star, X } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
+import { Field, SelectField, SwitchField, TextField, TextareaField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
-import { cn } from "@/lib/utils";
+import ProductThumbnail from "@/components/common/ProductThumbnail";
+import { focusFirstError } from "@/lib/form";
+import { cn, formatCurrency } from "@/lib/utils";
 import { getCatalogItems } from "@/services/catalog";
 import { getApiError, getProduct, saveProduct } from "@/services/purchases";
 import { getShapes } from "@/services/shapes";
@@ -100,86 +100,57 @@ function buildOptions(items, selectedId, savedName, { isAvailable = (item) => it
   return options;
 }
 
-function Field({ id, label, required, error, hint, className, children }) {
+// "fields" are the inputs that can have errors on each tab.
+const steps = [
+  { id: "basic", label: "Basic details", fields: ["name", "sku"] },
+  { id: "classification", label: "Classification", fields: ["categoryId", "productTypeId"] },
+  { id: "pricing", label: "Price, weight and stone", fields: ["unitPrice", "weight"] },
+  { id: "images", label: "Images", fields: [] },
+  { id: "availability", label: "Availability", fields: [] },
+];
+
+const hasError = (step, errors) => step.fields.some((field) => errors[field]);
+
+function SummaryPanel({ form, category }) {
+  const price = Number(form.unitPrice) || 0;
+  const weight = Number(form.weight) || 0;
+  const image = form.images[0];
+  const rows = [
+    ["Category", category || "Not chosen"],
+    ["Weight", weight ? `${weight} g` : "Not set"],
+    ["Price per gram", price > 0 && weight > 0 ? formatCurrency(price / weight) : "—"],
+    ["Status", form.isActive ? "Active" : "Inactive"],
+  ];
+
   return (
-    <div className={cn("space-y-2", className)}>
-      <Label htmlFor={id}>
-        {label}
-        {required && <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>}
-      </Label>
-      {children}
-      {error ? (
-        <p id={`${id}-error`} className="text-xs font-medium text-destructive">{error}</p>
-      ) : (
-        hint && <p className="text-xs text-muted-foreground">{hint}</p>
-      )}
-    </div>
-  );
-}
-
-const invalidClass = "border-destructive focus:border-destructive focus:ring-destructive/20 focus-visible:border-destructive focus-visible:ring-destructive/20";
-
-const invalidProps = (id, error) =>
-  error ? { "aria-invalid": true, "aria-describedby": `${id}-error` } : {};
-
-function TextField({ id, label, required, error, hint, className, prefix, suffix, ...props }) {
-  return (
-    <Field id={id} label={label} required={required} error={error} hint={hint} className={className}>
-      <div className="relative">
-        {prefix && (
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{prefix}</span>
-        )}
-        <Input
-          id={id}
-          aria-required={required}
-          className={cn(prefix && "pl-7", suffix && "pr-8", error && invalidClass)}
-          {...invalidProps(id, error)}
-          {...props}
-        />
-        {suffix && (
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{suffix}</span>
-        )}
+    <aside aria-label="Product summary" className="rounded-lg bg-ink p-4 text-white">
+      <div className="flex items-center gap-3">
+        <ProductThumbnail key={image} product={form} className="h-14 w-14 bg-white/10 text-gold" />
+        <div className="min-w-0">
+          <p className="truncate font-semibold">{form.name.trim() || "New product"}</p>
+          <p className="truncate text-xs text-white/80">{form.sku.trim() || "No SKU yet"}</p>
+        </div>
       </div>
-    </Field>
+      <p className="mt-4 text-[13px] text-white/80">Selling price</p>
+      <p className="truncate text-2xl font-semibold tabular-nums text-gold">{formatCurrency(price)}</p>
+      <dl className="mt-3 divide-y divide-white/15 border-t border-white/15 text-[13px]">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-4 py-2 last:pb-0">
+            <dt className="text-white/80">{label}</dt>
+            <dd className="truncate font-medium tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </aside>
   );
 }
 
-function SelectField({ id, label, required, error, hint, placeholder, value, onChange, options, disabled }) {
+function StepPanel({ id, description, children }) {
   return (
-    <Field id={id} label={label} required={required} error={error} hint={hint}>
-      <Select
-        value={value || (required ? "" : "none")}
-        onValueChange={(next) => onChange(next === "none" ? "" : next)}
-        disabled={disabled}
-      >
-        <SelectTrigger
-          id={id}
-          aria-required={required}
-          className={cn("[&>span]:truncate", error && invalidClass)}
-          {...invalidProps(id, error)}
-        >
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>
-          {!required && <SelectItem value="none">None</SelectItem>}
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </Field>
-  );
-}
-
-function Section({ title, description, children }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        {description && <CardDescription>{description}</CardDescription>}
-      </CardHeader>
-      <CardContent className="grid gap-5 sm:grid-cols-2">{children}</CardContent>
-    </Card>
+    <TabsContent value={id} className="mt-0 p-4 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold sm:p-5">
+      <p className="mb-4 text-sm text-muted-foreground">{description}</p>
+      <div className="grid items-start gap-4 sm:grid-cols-2">{children}</div>
+    </TabsContent>
   );
 }
 
@@ -197,21 +168,17 @@ function ImagePreview({ source, className }) {
   );
 }
 
-function ImagesCard({ images, onChange, draft, onDraftChange }) {
+function ImagesFields({ images, onChange, draft, onDraftChange }) {
   function add(text) {
     onChange(mergeLinks(images, text));
     onDraftChange("");
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Images</CardTitle>
-        <CardDescription>The main image is shown in the product list.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <>
+      <div className="space-y-4">
         {images.length === 0 ? (
-          <div className="flex aspect-[4/3] flex-col items-center justify-center rounded-lg border border-dashed border-input bg-muted/40 px-4 text-center">
+          <div className="flex aspect-[2/1] flex-col items-center justify-center rounded-lg border border-dashed border-input bg-muted/40 px-4 text-center">
             <ImagePlus className="h-7 w-7 text-gold-deep opacity-70" />
             <p className="mt-3 text-sm font-medium">No images yet</p>
             <p className="mt-1 text-xs text-muted-foreground">Paste an image link below to add one.</p>
@@ -255,42 +222,41 @@ function ImagesCard({ images, onChange, draft, onDraftChange }) {
             </ul>
           </>
         )}
-        <div className="space-y-2">
-          <Label htmlFor="image-link">Image link</Label>
-          <div className="flex gap-2">
-            <Input
-              id="image-link"
-              placeholder="https://…"
-              value={draft}
-              onChange={(event) => onDraftChange(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter") return;
-                event.preventDefault();
-                add(draft);
-              }}
-              onPaste={(event) => {
-                const text = event.clipboardData.getData("text");
-                if (splitLinks(text).length < 2) return;
-                event.preventDefault();
-                add(text);
-              }}
-            />
-            <Button type="button" variant="outline" disabled={!draft.trim()} onClick={() => add(draft)}>
-              <Plus /> Add
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">To add several at once, paste one link per line.</p>
+      </div>
+      <Field id="image-link" label="Image link">
+        <div className="flex gap-2">
+          <Input
+            id="image-link"
+            placeholder="https://…"
+            value={draft}
+            onChange={(event) => onDraftChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter") return;
+              event.preventDefault();
+              add(draft);
+            }}
+            onPaste={(event) => {
+              const text = event.clipboardData.getData("text");
+              if (splitLinks(text).length < 2) return;
+              event.preventDefault();
+              add(text);
+            }}
+          />
+          <Button type="button" variant="outline" disabled={!draft.trim()} onClick={() => add(draft)}>
+            <Plus /> Add
+          </Button>
         </div>
-      </CardContent>
-    </Card>
+        <p className="text-xs text-muted-foreground">To add several at once, paste one link per line.</p>
+      </Field>
+    </>
   );
 }
 
 function FormSkeleton() {
   return (
-    <div role="status" className="grid gap-5 xl:grid-cols-3">
+    <div role="status" className="grid gap-4 lg:grid-cols-3">
       <span className="sr-only">Loading product form</span>
-      <div className="space-y-5 xl:col-span-2">
+      <div className="min-w-0 space-y-4 lg:col-span-2">
         {[0, 1].map((card) => (
           <Card key={card} className="grid animate-pulse gap-5 p-5 motion-reduce:animate-none sm:grid-cols-2">
             {[0, 1, 2, 3].map((field) => (
@@ -311,6 +277,7 @@ export default function ProductForm() {
   const { id } = useParams();
   const navigate = useNavigate();
   const formRef = useRef(null);
+  const tabsRef = useRef(null);
   const [form, setForm] = useState(initialForm);
   const [savedForm, setSavedForm] = useState(initialForm);
   const [product, setProduct] = useState(null);
@@ -319,7 +286,9 @@ export default function ProductForm() {
   const [imageDraft, setImageDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [showErrors, setShowErrors] = useState(false);
+  const [step, setStep] = useState(0);
+  // Tabs whose errors are shown: after Next on that tab, or all of them after saving.
+  const [checkedSteps, setCheckedSteps] = useState([]);
   const [saveError, setSaveError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -348,7 +317,8 @@ export default function ProductForm() {
         setForm(nextForm);
         setSavedForm(nextForm);
         setImageDraft("");
-        setShowErrors(false);
+        setCheckedSteps([]);
+        setStep(0);
         setSaveError("");
       })
       .catch((requestError) => active && setLoadError(getApiError(requestError)))
@@ -357,7 +327,15 @@ export default function ProductForm() {
   }, [id, attempt]);
 
   const isDirty = Boolean(imageDraft.trim()) || JSON.stringify(form) !== JSON.stringify(savedForm);
-  const errors = showErrors ? validate(form) : {};
+  const allErrors = validate(form);
+  const errors = Object.fromEntries(
+    checkedSteps.flatMap((index) => steps[index].fields).filter((field) => allErrors[field]).map((field) => [field, allErrors[field]]),
+  );
+
+  // Keep the active tab in view when the tabs scroll sideways on a phone.
+  useEffect(() => {
+    tabsRef.current?.querySelector("[data-state=active]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [step]);
 
   // Browser warning when closing or reloading the tab with unsaved changes.
   useEffect(() => {
@@ -383,6 +361,21 @@ export default function ProductForm() {
     onChange: (value) => update(field, value),
   });
 
+  // Moves focus to the new tab, because the Next button is gone on the last one.
+  function goTo(index) {
+    setStep(index);
+    window.setTimeout(() => tabsRef.current?.querySelector("[data-state=active]")?.focus());
+  }
+
+  function goNext() {
+    if (hasError(steps[step], allErrors)) {
+      setCheckedSteps((current) => [...new Set([...current, step])]);
+      focusFirstError(formRef.current);
+      return;
+    }
+    goTo(step + 1);
+  }
+
   function leave() {
     if (isDirty) setDiscardOpen(true);
     else navigate("/products");
@@ -392,10 +385,11 @@ export default function ProductForm() {
     event.preventDefault();
     if (saving) return;
     setSaveError("");
-    setShowErrors(true);
-    if (Object.keys(validate(form)).length > 0) {
-      // Wait for the error states to render, then move to the first one.
-      requestAnimationFrame(() => formRef.current?.querySelector("[aria-invalid=true]")?.focus());
+    setCheckedSteps(steps.map((_, index) => index));
+    const invalidStep = steps.findIndex((item) => hasError(item, allErrors));
+    if (invalidStep !== -1) {
+      if (!hasError(steps[step], allErrors)) setStep(invalidStep);
+      focusFirstError(formRef.current);
       return;
     }
 
@@ -426,6 +420,12 @@ export default function ProductForm() {
     }
   }
 
+  const saveButton = (className) => (
+    <Button type="submit" form="product-form" className={className} disabled={saving || (Boolean(id) && !isDirty)}>
+      {saving ? "Saving…" : id ? "Save changes" : "Add product"}
+    </Button>
+  );
+
   const header = (
     <>
       <button
@@ -437,7 +437,13 @@ export default function ProductForm() {
       </button>
       <PageHeader
         title={id ? "Edit product" : "Add product"}
-        subtitle={product ? `${product.name} · ${product.sku}` : id ? undefined : "Fields marked * are required."}
+        subtitle={product ? `${product.name} · ${product.sku}` : id ? undefined : "Work through the tabs in any order. Fields marked * are required."}
+        action={!loading && !loadError && (
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" onClick={leave} disabled={saving}>Cancel</Button>
+            {saveButton()}
+          </div>
+        )}
       />
     </>
   );
@@ -463,36 +469,51 @@ export default function ProductForm() {
   return (
     <div>
       {header}
-      <form ref={formRef} onSubmit={handleSubmit} noValidate>
+      <form id="product-form" ref={formRef} onSubmit={handleSubmit} noValidate>
         {missingLists.length > 0 && (
-          <div role="status" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-100 px-4 py-3 text-sm text-amber-900">
+          <div role="status" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning">
             <span>Couldn't load {missingLists.join(", ")}. You can still save, and existing choices are kept.</span>
           </div>
         )}
 
-        <div className="grid items-start gap-5 xl:grid-cols-3">
-          <div className="space-y-5 xl:col-span-2">
-            <Section title="Basic details">
+        {saveError && (
+          <p role="alert" className="mb-4 rounded-lg bg-destructive/10 px-4 py-2.5 text-sm text-destructive">{saveError}</p>
+        )}
+
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <Card className="min-w-0 overflow-hidden">
+            <Tabs value={steps[step].id} onValueChange={(next) => setStep(steps.findIndex((item) => item.id === next))}>
+              <TabsList ref={tabsRef} aria-label="Product form sections" className="h-11 px-2 [scrollbar-width:none]">
+                {steps.map((item) => (
+                  <TabsTrigger key={item.id} value={item.id} className="shrink-0 gap-1.5 text-[13px]">
+                    {item.label}
+                    {hasError(item, errors) && (
+                      <>
+                        <CircleAlert aria-hidden="true" className="h-3.5 w-3.5 text-destructive" />
+                        <span className="sr-only">(has errors)</span>
+                      </>
+                    )}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+
+            <StepPanel id="basic" description="How staff and customers find this product.">
               <TextField id="name" label="Product name" required maxLength={200} className="sm:col-span-2" placeholder="Rose gold solitaire ring" {...bind("name")} />
               <TextField id="sku" label="SKU" required maxLength={100} placeholder="RGS-101" hint="A unique code for this product." {...bind("sku")} />
               <SelectField id="brand" label="Brand" options={buildOptions(masters.brands, form.brandId, product?.brand)} {...bindSelect("brandId")} />
-              <Field
+              <TextareaField
                 id="description"
                 label="Description"
                 hint={`${form.description.length.toLocaleString("en-IN")} of ${DESCRIPTION_LIMIT.toLocaleString("en-IN")} characters`}
                 className="sm:col-span-2"
-              >
-                <Textarea
-                  id="description"
-                  maxLength={DESCRIPTION_LIMIT}
-                  className="min-h-[110px]"
-                  value={form.description}
-                  onChange={(event) => update("description", event.target.value)}
-                />
-              </Field>
-            </Section>
+                inputClassName="min-h-[110px]"
+                maxLength={DESCRIPTION_LIMIT}
+                value={form.description}
+                onChange={(event) => update("description", event.target.value)}
+              />
+            </StepPanel>
 
-            <Section title="Classification" description="Where the product appears in your catalog.">
+            <StepPanel id="classification" description="Where the product appears in your catalog.">
               <SelectField
                 id="category"
                 label="Category"
@@ -519,9 +540,9 @@ export default function ProductForm() {
                 {...bindSelect("productTypeId")}
               />
               <SelectField id="style" label="Product style" options={buildOptions(masters.styles, form.productStyleId, product?.productStyle)} {...bindSelect("productStyleId")} />
-            </Section>
+            </StepPanel>
 
-            <Section title="Price, weight and stone">
+            <StepPanel id="pricing" description="The selling price, metal weight and main stone.">
               <TextField id="price" label="Price" required type="number" inputMode="decimal" min="0" step="0.01" prefix="₹" {...bind("unitPrice")} />
               <TextField id="weight" label="Weight" type="number" inputMode="decimal" min="0" step="0.001" suffix="g" {...bind("weight")} />
               <SelectField
@@ -539,73 +560,66 @@ export default function ProductForm() {
                 options={buildOptions(masters.shapes, form.shapeId, product?.shapeName, { isAvailable: () => true })}
                 {...bindSelect("shapeId")}
               />
-            </Section>
-          </div>
+            </StepPanel>
 
-          <div className="space-y-5">
-            <ImagesCard
-              images={form.images}
-              onChange={(images) => update("images", images)}
-              draft={imageDraft}
-              onDraftChange={setImageDraft}
-            />
+              <StepPanel id="images" description="The main image is shown in the product list.">
+                <ImagesFields
+                  images={form.images}
+                  onChange={(images) => update("images", images)}
+                  draft={imageDraft}
+                  onDraftChange={setImageDraft}
+                />
+              </StepPanel>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Availability</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <Label htmlFor="active">Active</Label>
-                    <p className="mt-1.5 text-xs text-muted-foreground">Inactive products are hidden from purchase forms.</p>
-                  </div>
-                  <Switch id="active" checked={form.isActive} onCheckedChange={(checked) => update("isActive", checked)} />
-                </div>
-                <div className="border-t border-border pt-4 text-sm">
+              <StepPanel id="availability" description="Whether staff can choose this product.">
+                <SwitchField
+                  id="active"
+                  label="Active"
+                  hint="Inactive products are hidden from purchase forms."
+                  checked={form.isActive}
+                  onChange={(checked) => update("isActive", checked)}
+                />
+                <div className="rounded-md border border-border px-3 py-2.5 text-sm">
                   <p className="flex justify-between gap-4 font-medium">
                     <span>Stock</span>
                     <span className="tabular-nums">{product?.stockQuantity ?? 0}</span>
                   </p>
-                  <p className="mt-1.5 text-xs text-muted-foreground">Stock changes through purchases and purchase returns.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Stock changes through purchases and purchase returns.</p>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+              </StepPanel>
+            </Tabs>
 
-        <div className="sticky bottom-0 z-20 -mx-4 mt-5 border-t border-border bg-card/95 px-4 py-3 backdrop-blur sm:mx-0 sm:mb-4 sm:rounded-xl sm:border sm:px-5 sm:shadow-panel">
-          {saveError && (
-            <p role="alert" className="mb-3 rounded-lg bg-destructive/10 px-4 py-2.5 text-sm text-destructive">{saveError}</p>
-          )}
-          <div className="flex items-center justify-between gap-3">
-            <p className="hidden text-sm text-muted-foreground sm:block" aria-live="polite">
-              {Object.keys(errors).length > 0
-                ? <span className="text-destructive">Check the highlighted fields.</span>
-                : isDirty ? "Unsaved changes" : id ? "No changes yet" : ""}
-            </p>
-            <div className="ml-auto flex gap-2">
-              <Button type="button" variant="outline" onClick={leave} disabled={saving}>Cancel</Button>
-              <Button type="submit" disabled={saving || (Boolean(id) && !isDirty)}>
-                {saving ? "Saving…" : id ? "Save changes" : "Add product"}
-              </Button>
+            <div className="flex items-center gap-3 border-t border-border px-4 py-3 sm:px-5">
+              {step > 0 && (
+                <Button type="button" variant="outline" onClick={() => goTo(step - 1)}><ArrowLeft /> Back</Button>
+              )}
+              <p className="ml-auto hidden text-sm text-muted-foreground sm:block" aria-live="polite">
+                {Object.keys(errors).length > 0
+                  ? <span className="text-destructive">Check the highlighted fields.</span>
+                  : isDirty ? "Unsaved changes" : id ? "No changes yet" : ""}
+              </p>
+              {step < steps.length - 1
+                ? <Button type="button" variant="outline" className="max-sm:ml-auto" onClick={goNext}>Next <ArrowRight /></Button>
+                : saveButton("ml-auto sm:hidden")}
             </div>
-          </div>
+          </Card>
+
+          <SummaryPanel
+            form={form}
+            category={masters.categories.find((item) => String(item.id) === form.categoryId)?.name || product?.category}
+          />
         </div>
       </form>
 
-      <Dialog open={discardOpen} onOpenChange={setDiscardOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Discard your changes?</DialogTitle>
-            <DialogDescription>What you've entered hasn't been saved and will be lost.</DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="mt-2">
-            <Button variant="outline" onClick={() => setDiscardOpen(false)}>Keep editing</Button>
-            <Button variant="destructive" onClick={() => navigate("/products")}>Discard</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={discardOpen}
+        onOpenChange={setDiscardOpen}
+        onConfirm={() => navigate("/products")}
+        title="Discard your changes?"
+        description="What you've entered hasn't been saved and will be lost."
+        cancelLabel="Keep editing"
+        confirmLabel="Discard"
+      />
     </div>
   );
 }

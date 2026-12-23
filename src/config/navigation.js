@@ -13,9 +13,11 @@ import {
   Ticket,
 } from "lucide-react";
 
+// "section" is the caption shown above the first item that carries it.
 export const navigation = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   {
+    section: "Catalogue",
     label: "Products",
     icon: Gem,
     children: [
@@ -28,6 +30,26 @@ export const navigation = [
     ],
   },
   {
+    section: "Catalogue",
+    label: "Stone",
+    icon: Sparkles,
+    children: [
+      { to: "/stone/stone-master", label: "Stone Master" },
+      { to: "/stone/shape-master", label: "Shape Master" },
+    ],
+  },
+  {
+    section: "Catalogue",
+    label: "Metal Master",
+    icon: ShieldCheck,
+    children: [
+      { to: "/metal/metal-type", label: "Metal Type" },
+      { to: "/metal/metal-color", label: "Metal Color" },
+      { to: "/metal/metal-caret", label: "Metal Caret" },
+    ],
+  },
+  {
+    section: "Trade and stock",
     label: "Transaction",
     icon: ReceiptText,
     children: [
@@ -40,26 +62,21 @@ export const navigation = [
       { to: "/transactions/sales-return-master", label: "Sales Return Master" },
     ],
   },
-  { to: "/orders", label: "Orders", icon: ShoppingBag },
-  { to: "/reports", label: "Reports", icon: BarChart3 },
+  { section: "Trade and stock", to: "/orders", label: "Orders", icon: ShoppingBag },
+  { section: "Trade and stock", to: "/inventory", label: "Inventory", icon: Boxes },
+  { section: "Trade and stock", to: "/coupons", label: "Coupons", icon: Ticket },
+  { section: "Manage", to: "/reports", label: "Reports", icon: BarChart3 },
   {
-    label: "Stone",
-    icon: Sparkles,
+    section: "Manage",
+    label: "Users",
+    icon: Users,
     children: [
-      { to: "/stone/stone-master", label: "Stone Master" },
-      { to: "/stone/shape-master", label: "Shape Master" },
+      { to: "/users/customer", label: "Customer" },
+      { to: "/users/admin-user", label: "Admin User" },
     ],
   },
   {
-    label: "Metal Master",
-    icon: ShieldCheck,
-    children: [
-      { to: "/metal/metal-type", label: "Metal Type" },
-      { to: "/metal/metal-color", label: "Metal Color" },
-      { to: "/metal/metal-caret", label: "Metal Caret" },
-    ],
-  },
-  {
+    section: "Manage",
     label: "Location",
     icon: Map,
     children: [
@@ -69,16 +86,7 @@ export const navigation = [
     ],
   },
   {
-    label: "Users",
-    icon: Users,
-    children: [
-      { to: "/users/customer", label: "Customer" },
-      { to: "/users/admin-user", label: "Admin User" },
-    ],
-  },
-  { to: "/inventory", label: "Inventory", icon: Boxes },
-  { to: "/coupons", label: "Coupons", icon: Ticket },
-  {
+    section: "Manage",
     label: "Settings",
     icon: Settings,
     children: [
@@ -114,20 +122,26 @@ export const pageTitles = {
   "/users": "Users",
 };
 
-// Breadcrumb trail for the topbar, e.g. ["Metal Master", "Metal Type"].
-export function resolveCrumbs(pathname) {
-  const entries = navigation.flatMap((item) =>
-    item.children
-      ? item.children.map((child) => ({
-          to: child.to,
-          crumbs: [item.label, child.label],
-        }))
-      : [{ to: item.to, crumbs: [item.label] }],
-  );
-  const match = entries
+const entries = navigation.flatMap((item) =>
+  item.children
+    ? item.children.map((child) => ({ to: child.to, crumbs: [item.label, child.label] }))
+    : [{ to: item.to, crumbs: [item.label] }],
+);
+
+// The navigation entry a path belongs to; the most specific one wins.
+function findEntry(pathname) {
+  return entries
     .filter(({ to }) => pathname === to || (to !== "/" && pathname.startsWith(`${to}/`)))
     .sort((a, b) => b.to.length - a.to.length)[0];
+}
 
+export function resolveActivePath(pathname) {
+  return findEntry(pathname)?.to;
+}
+
+// Breadcrumb trail for the topbar, e.g. ["Metal Master", "Metal Type"].
+export function resolveCrumbs(pathname) {
+  const match = findEntry(pathname);
   if (match) return [...new Set(match.crumbs)];
 
   const title = pageTitles[`/${pathname.split("/")[1]}`];

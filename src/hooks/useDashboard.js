@@ -2,16 +2,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { getApiError } from "@/services/purchases";
 import {
   getDashboardMetrics,
-  getInventoryAlerts,
+  getOrderStages,
   getRecentOrders,
+  getStockSummary,
+  getTopProducts,
 } from "@/services/dashboard";
 
 export function useDashboard() {
   const sales = useMemo(
-    () => ({ ...getDashboardMetrics(), recentOrders: getRecentOrders(5) }),
+    () => ({ ...getDashboardMetrics(), recentOrders: getRecentOrders(8), topProducts: getTopProducts(), orderStages: getOrderStages() }),
     [],
   );
-  const [inventoryAlerts, setInventoryAlerts] = useState([]);
+  const [stock, setStock] = useState({ productCount: 0, alerts: [] });
   const [stockLoading, setStockLoading] = useState(true);
   const [stockError, setStockError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -20,8 +22,8 @@ export function useDashboard() {
     let active = true;
     setStockLoading(true);
     setStockError("");
-    getInventoryAlerts()
-      .then((alerts) => active && setInventoryAlerts(alerts))
+    getStockSummary()
+      .then((summary) => active && setStock(summary))
       .catch((requestError) => active && setStockError(getApiError(requestError)))
       .finally(() => active && setStockLoading(false));
     return () => { active = false; };
@@ -29,5 +31,5 @@ export function useDashboard() {
 
   const retryStock = useCallback(() => setAttempt((count) => count + 1), []);
 
-  return { ...sales, inventoryAlerts, stockLoading, stockError, retryStock };
+  return { ...sales, productCount: stock.productCount, inventoryAlerts: stock.alerts, stockLoading, stockError, retryStock };
 }

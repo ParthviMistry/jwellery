@@ -1,7 +1,27 @@
 import React from "react";
+import { Badge } from "@/components/ui/badge";
+import { formatDate } from "@/lib/utils";
 import StatusBadge from "@/components/common/StatusBadge";
 
-export const stonePageSize = 8;
+const getStatus = (record) => (record.isActive ? "Active" : "Inactive");
+
+export const statusFilter = {
+  id: "status",
+  label: "Status",
+  value: getStatus,
+  options: ["Active", "Inactive"],
+};
+
+export const tierVariants = { Platinum: "gold", Gold: "gold", Silver: "secondary", New: "outline" };
+
+export const paymentVariants = { Paid: "success", Partial: "warning", Unpaid: "destructive" };
+
+export function getPaymentStatus(purchase) {
+  if (purchase.paidAmount >= purchase.totalAmount) return "Paid";
+  return purchase.paidAmount > 0 ? "Partial" : "Unpaid";
+}
+
+export const getAvailability = (stone) => (stone.isAvailable ? "Available" : "Unavailable");
 
 export const stoneEnumOptions = {
   colorType: ["White", "Fancy"],
@@ -150,28 +170,28 @@ export const emptyStoneForm = {
 };
 
 export const countryColumns = [
-  { id: "id", name: "ID" },
+  { id: "id", name: "ID", exportOnly: true },
   { id: "name", name: "Name" },
   { id: "phoneCode", name: "Phone Code" },
   { id: "alias", name: "Alias" },
 ];
 
 export const stateColumns = [
-  { id: "id", name: "ID" },
+  { id: "id", name: "ID", exportOnly: true },
   { id: "name", name: "Name" },
   { id: "alias", name: "Alias" },
   { id: "countryName", name: "Country" },
 ];
 
 export const cityColumns = [
-  { id: "id", name: "ID" },
+  { id: "id", name: "ID", exportOnly: true },
   { id: "name", name: "Name" },
   { id: "stateName", name: "State" },
   { id: "countryName", name: "Country" },
 ];
 
 export const shapeColumns = [
-  { id: "id", name: "ID" },
+  { id: "id", name: "ID", exportOnly: true },
   { id: "name", name: "Name" },
   { id: "imgPath", name: "Image Path" },
   {
@@ -179,24 +199,24 @@ export const shapeColumns = [
     name: "Created Date",
     render: (shape) =>
       shape.createdAt
-        ? new Date(shape.createdAt).toLocaleDateString("en-IN")
+        ? formatDate(shape.createdAt)
         : "—",
   },
 ];
 
 export const stoneColumns = [
-  { id: "id", name: "ID" },
+  { id: "id", name: "ID", exportOnly: true },
   { id: "stockId", name: "Stock ID" },
   { id: "stoneType", name: "Stone Type" },
   { id: "shapeName", name: "Shape" },
-  { id: "carat", name: "Carat" },
+  { id: "carat", name: "Carat", align: "right" },
   { id: "colorCode", name: "Color" },
   { id: "clarity", name: "Clarity" },
-  { id: "total", name: "Total" },
+  { id: "total", name: "Total", align: "right" },
   {
     id: "media",
     name: "Media",
-    render: (stone) =>
+    value: (stone) =>
       [stone.productImg && "Image", stone.productVideo && "Video"]
         .filter(Boolean)
         .join(", ") || "—",
@@ -204,27 +224,29 @@ export const stoneColumns = [
   {
     id: "isAvailable",
     name: "Availability",
-    render: (stone) => (stone.isAvailable ? "Available" : "Unavailable"),
+    value: getAvailability,
+    render: (stone) =>
+      React.createElement(Badge, { variant: stone.isAvailable ? "success" : "secondary" }, getAvailability(stone)),
   },
   {
     id: "createdAt",
     name: "Created Date",
     render: (stone) =>
       stone.createdAt
-        ? new Date(stone.createdAt).toLocaleDateString("en-IN")
+        ? formatDate(stone.createdAt)
         : "—",
   },
 ];
 
 export const financialYearColumns = [
-  { id: "id", name: "ID" },
+  { id: "id", name: "ID", exportOnly: true },
   { id: "name", name: "Financial Year" },
   {
     id: "startDate",
     name: "Start Date",
     render: (financialYear) =>
       financialYear.startDate
-        ? new Date(financialYear.startDate).toLocaleDateString("en-IN")
+        ? formatDate(financialYear.startDate)
         : "—",
   },
   {
@@ -232,19 +254,20 @@ export const financialYearColumns = [
     name: "End Date",
     render: (financialYear) =>
       financialYear.endDate
-        ? new Date(financialYear.endDate).toLocaleDateString("en-IN")
+        ? formatDate(financialYear.endDate)
         : "—",
   },
   {
     id: "isActive",
     name: "Status",
+    value: getStatus,
     render: (financialYear) =>
       React.createElement(StatusBadge, { isActive: financialYear.isActive }),
   },
 ];
 
 export const adminUserColumns = [
-  { id: "id", name: "ID" },
+  { id: "id", name: "ID", exportOnly: true },
   { id: "name", name: "Name" },
   { id: "email", name: "Email" },
   { id: "userType", name: "User Type" },
@@ -252,6 +275,7 @@ export const adminUserColumns = [
   {
     id: "isActive",
     name: "Status",
+    value: getStatus,
     render: (user) =>
       React.createElement(StatusBadge, { isActive: user.isActive }),
   },
@@ -260,7 +284,7 @@ export const adminUserColumns = [
     name: "Created Date",
     render: (user) =>
       user.createdAt
-        ? new Date(user.createdAt).toLocaleDateString("en-IN")
+        ? formatDate(user.createdAt)
         : "—",
   },
 ];
