@@ -3393,20 +3393,49 @@
   color: var(--ink);
 }
 
-/* Login page */
+/* Login and registration pages */
 .storefront-shell .login-page {
   display: grid;
   grid-template-columns: 1fr 1fr;
   min-height: 100vh;
 }
 .storefront-shell .login-page .account-aside {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 32px;
+  overflow: hidden;
+  padding: 56px;
+  background: #211e19;
 }
-.storefront-shell .login-page .wordmark {
+.storefront-shell .login-stone {
+  position: absolute;
+  top: 45%;
+  right: -130px;
+  width: 540px;
+  transform: translateY(-50%);
+  color: rgb(196 167 122 / 0.45);
+  pointer-events: none;
+}
+.storefront-shell .login-logo {
+  position: relative;
   align-self: flex-start;
+  width: auto;
+  height: 80px;
+}
+.storefront-shell .login-tagline {
+  position: relative;
+}
+.storefront-shell .login-page .login-tagline h2 {
+  margin: 0 0 16px;
+  font-size: 52px;
+  line-height: 1.15;
+}
+.storefront-shell .login-page .login-tagline p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
 }
 .storefront-shell .login-page .account-form {
   display: grid;
@@ -3414,57 +3443,111 @@
 }
 .storefront-shell .login-page .login-panel {
   width: 100%;
-  max-width: 380px;
+  max-width: 384px;
 }
 .storefront-shell .login-page h1 {
-  font: 400 34px var(--serif);
   margin: 0 0 8px;
+  font: 400 38px/1.2 var(--serif);
 }
-.storefront-shell .login-page .account-form input {
+.storefront-shell .login-page .muted {
+  margin-bottom: 28px;
   font-size: 14px;
 }
-.storefront-shell .login-page .account-form input:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 1px;
+.storefront-shell .login-page .account-form label {
+  margin: 0 0 20px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
 }
-.storefront-shell .login-page .login-remember {
+.storefront-shell .login-page .account-form input,
+.storefront-shell .login-page .account-form select {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-color: #cfc6b8;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 400;
+}
+.storefront-shell .login-page .account-form input:focus-visible,
+.storefront-shell .login-page .account-form select:focus-visible,
+.storefront-shell .login-switch a:focus-visible,
+.storefront-shell .login-page .btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.storefront-shell .login-page .account-form .login-remember {
   flex-direction: row;
   align-items: center;
   gap: 9px;
+  font-weight: 400;
 }
-.storefront-shell .login-page .login-remember input {
+.storefront-shell .login-page .account-form .login-remember input {
   width: 16px;
   height: 16px;
   padding: 0;
   accent-color: var(--gold);
 }
-@media (max-width: 700px) {
-  .storefront-shell .login-page {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-  }
-  .storefront-shell .login-page .account-form {
-    place-items: start center;
-  }
+.storefront-shell .login-page .btn {
+  height: 48px;
+  margin-top: 4px;
+  border-radius: 4px;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
 }
-
-.storefront-shell .login-page .account-form select {
+.storefront-shell .login-page .form-message {
+  margin: 0 0 20px;
+  border-left: 3px solid #a3423a;
+  border-radius: 4px;
+  background: #f6e4e0;
+  color: #7d2a23;
   font-size: 14px;
 }
-.storefront-shell .login-page .account-form select:focus-visible,
-.storefront-shell .login-switch a:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 1px;
-}
 .storefront-shell .login-switch {
-  margin-top: 22px;
-  font-size: 13px;
+  margin-top: 24px;
+  font-size: 14px;
   text-align: center;
 }
 .storefront-shell .login-switch a {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.storefront-shell[data-theme="dark"] .login-page .muted {
+  color: #b5ac9e;
+}
+@media (max-width: 1000px) {
+  .storefront-shell .login-page {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .storefront-shell .login-page .account-aside {
+    padding: 32px 24px;
+  }
+  .storefront-shell .login-logo {
+    height: 56px;
+  }
+  .storefront-shell .login-stone {
+    top: 50%;
+    right: -96px;
+    width: 288px;
+  }
+  .storefront-shell .login-tagline {
+    display: none;
+  }
+  .storefront-shell .login-page .account-form {
+    place-items: start center;
+    padding: 40px 24px;
+  }
+}
+
+@media (max-width: 480px) {
+  .storefront-shell .login-stone {
+    right: -160px;
+  }
 }
 
 /* These fields keep a light background in the dark theme, so their text stays dark. */
