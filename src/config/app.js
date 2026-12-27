@@ -3,6 +3,8 @@ export const appMeta = {
   shortName: "Regnor",
   subtitle: "Jewellery Operations",
   defaultTitle: "Regnor Admin",
+  storefrontTitle: "Regnor Jewellery",
+  adminBasePath: "/admin",
 };
 
 export const brandConfig = {
