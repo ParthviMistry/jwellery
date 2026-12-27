@@ -3392,3 +3392,83 @@
   background: #181714;
   color: var(--ink);
 }
+
+/* Login page */
+.storefront-shell .login-page {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+}
+.storefront-shell .login-page .account-aside {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+}
+.storefront-shell .login-page .wordmark {
+  align-self: flex-start;
+}
+.storefront-shell .login-page .account-form {
+  display: grid;
+  place-items: center;
+}
+.storefront-shell .login-page .login-panel {
+  width: 100%;
+  max-width: 380px;
+}
+.storefront-shell .login-page h1 {
+  font: 400 34px var(--serif);
+  margin: 0 0 8px;
+}
+.storefront-shell .login-page .account-form input {
+  font-size: 14px;
+}
+.storefront-shell .login-page .account-form input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.storefront-shell .login-page .login-remember {
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+}
+.storefront-shell .login-page .login-remember input {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  accent-color: var(--gold);
+}
+@media (max-width: 700px) {
+  .storefront-shell .login-page {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .storefront-shell .login-page .account-form {
+    place-items: start center;
+  }
+}
+
+.storefront-shell .login-page .account-form select {
+  font-size: 14px;
+}
+.storefront-shell .login-page .account-form select:focus-visible,
+.storefront-shell .login-switch a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.storefront-shell .login-switch {
+  margin-top: 22px;
+  font-size: 13px;
+  text-align: center;
+}
+.storefront-shell .login-switch a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* These fields keep a light background in the dark theme, so their text stays dark. */
+.storefront-shell .account-form input,
+.storefront-shell .account-form select {
+  color: #26231f;
+}

@@ -1,4 +1,7 @@
 import { createElement } from "react";
+import StoreLayout from "@/storefront/components/StoreLayout";
+import LoginPage from "@/storefront/pages/login/LoginPage";
+import RegisterPage from "@/storefront/pages/register/RegisterPage";
 import HomePage from "@/storefront/pages/home/HomePage";
 import ShopPage from "@/storefront/pages/shop/ShopPage";
 import ProductDetailPage from "@/storefront/pages/product/ProductDetailPage";
@@ -14,20 +17,24 @@ const contentPages = ["our-story", "contact", "shipping", "faq", "privacy", "jou
 // Client site routes, served from "/". Admin routes are in ./index.js, served from "/admin".
 // Do not add a route starting with "/admin" or "/api" here.
 export const storefrontRoutes = [
-  { path: "/", element: createElement(HomePage) },
-  { path: "/shop", element: createElement(ShopPage) },
-  { path: "/product/:id", element: createElement(ProductDetailPage) },
-  { path: "/cart", element: createElement(CartPage) },
-  { path: "/wishlist", element: createElement(WishlistPage) },
-  { path: "/account", element: createElement(AccountPage, { key: "signin" }) },
+  { path: "/login", element: createElement(LoginPage) },
+  { path: "/register", element: createElement(RegisterPage) },
   {
-    path: "/register",
-    element: createElement(AccountPage, { key: "register", initialMode: "register" }),
+    // Everything in here needs a signed-in customer.
+    element: createElement(StoreLayout),
+    children: [
+      { path: "/", element: createElement(HomePage) },
+      { path: "/shop", element: createElement(ShopPage) },
+      { path: "/product/:id", element: createElement(ProductDetailPage) },
+      { path: "/cart", element: createElement(CartPage) },
+      { path: "/wishlist", element: createElement(WishlistPage) },
+      { path: "/account", element: createElement(AccountPage) },
+      { path: "/wholesale", element: createElement(WholesalePage) },
+      ...contentPages.map((kind) => ({
+        path: `/${kind}`,
+        element: createElement(ContentPage, { kind }),
+      })),
+      { path: "*", element: createElement(NotFoundPage) },
+    ],
   },
-  { path: "/wholesale", element: createElement(WholesalePage) },
-  ...contentPages.map((kind) => ({
-    path: `/${kind}`,
-    element: createElement(ContentPage, { kind }),
-  })),
-  { path: "*", element: createElement(NotFoundPage) },
 ];

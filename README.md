@@ -234,7 +234,7 @@ Recommended local-only environment files:
 
 ## Security status
 
-The backend currently does not configure authentication or authorization middleware, and its API endpoints allow anonymous access. The admin login is a demo: `src/services/auth.js` checks one account from `src/data/mock/adminAccount.js` in the browser and hides the admin screens until it matches. It does not secure API requests. Do not expose the backend to an untrusted network until authentication and role/permission checks are implemented and verified.
+The backend currently does not configure authentication or authorization middleware, and its API endpoints allow anonymous access. The admin login is a demo: `src/services/auth.js` checks one account from `src/data/mock/adminAccount.js` in the browser and hides the admin screens until it matches. The client site login works the same way, with `src/storefront/services/auth.js` and `src/storefront/data/customerAccount.js`. Neither secures API requests. Do not expose the backend to an untrusted network until authentication and role/permission checks are implemented and verified.
 
 ## Git workflow
 
