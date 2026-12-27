@@ -34,7 +34,8 @@ Use this skill when:
 4. Check:
    - `src/components/ui/`
    - `src/components/common/`
-   - `src/components/layout/`
+   - `src/admin/layout/`
+   - `src/storefront/` (client site)
    - `src/hooks/`
    - `src/services/`
    - `src/data/`
@@ -49,8 +50,9 @@ Use this skill when:
 - Shared navigation → `src/config/navigation.js`
 - Low-level reusable primitives → `src/components/ui/`
 - App-specific reusable compositions → `src/components/common/`
-- Layout/shell → `src/components/layout/`
-- Route-level screens → `src/pages/`
+- Admin layout/shell → `src/admin/layout/`
+- Admin screens → `src/admin/pages/`
+- Client site screens → `src/storefront/pages/`
 - Reusable view state/derived state → `src/hooks/`
 - Data access/business operations → `src/services/`
 - Local fixtures/mock records → `src/data/`

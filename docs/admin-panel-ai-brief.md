@@ -213,7 +213,7 @@ documentation. Use mock/local data for approval variants.
 - Keep client presentation values in `src/config/clientThemes.js`.
 - Reuse existing primitives in `src/components/ui/`.
 - Build application compositions in `src/components/common/`.
-- Keep route screens in `src/pages/`.
+- Keep route screens in `src/admin/pages/`.
 - Keep mock records in `src/data/`.
 - Keep mock/local data operations in `src/services/`.
 - Use the existing `@` import alias.

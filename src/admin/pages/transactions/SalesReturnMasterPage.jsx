@@ -1,5 +1,5 @@
 import React from "react";
-import TransactionPage from "@/pages/transactions/TransactionPage";
+import TransactionPage from "@/admin/pages/transactions/TransactionPage";
 import { salesReturnTransactions } from "@/data/mock/transactions";
 
 const columns = [

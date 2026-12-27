@@ -18,8 +18,8 @@ One build serves both sites from the same domain:
 
 | Path     | Serves                                                             |
 | -------- | ------------------------------------------------------------------ |
-| `/`      | Client site (`src/storefront/`, currently a placeholder home page) |
-| `/admin` | Admin panel                                                        |
+| `/`      | Client site (`src/storefront/`)                                    |
+| `/admin` | Admin panel (`src/admin/`)                                         |
 | `/api`   | Backend API                                                        |
 
 `src/main.jsx` picks the app from the URL. The web server must:

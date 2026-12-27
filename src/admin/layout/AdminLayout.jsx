@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import Sidebar from "@/components/layout/Sidebar";
-import Topbar from "@/components/layout/Topbar";
+import Sidebar from "@/admin/layout/Sidebar";
+import Topbar from "@/admin/layout/Topbar";
 import { resolveCrumbs } from "@/config/navigation";
 import { LoaderSurface } from "@/hooks/use-loader";
 import { cn } from "@/lib/utils";

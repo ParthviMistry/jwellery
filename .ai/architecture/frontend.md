@@ -30,16 +30,17 @@ Configuration and application metadata:
 Cross-page state, currently including selected client theme state.
 
 ### `src/routes/`
-The route registry. Do not create a second route registry.
+The route registry: `index.js` for the admin, `storefront.js` for the client site. Do not create another.
 
-### `src/pages/`
-Route-level screens grouped by business area.
-
-### `src/components/layout/`
-Shared application shell:
+### `src/admin/`
+Admin-only code, served from `/admin`. `pages/` holds route-level screens grouped by business area. `layout/` holds the application shell:
 - admin layout
 - sidebar
 - topbar
+- sign-in guard
+
+### `src/storefront/`
+Client-site-only code, served from `/`: pages, components, bag and wishlist state, API calls and `storefront.css`.
 
 ### `src/components/ui/`
 Low-level reusable shadcn-style/Radix primitives.
@@ -70,7 +71,7 @@ Use the smallest appropriate layer.
 - Navigation → `src/config/navigation.js`
 - Reusable primitive → `src/components/ui/`
 - Shared application composition → `src/components/common/`
-- Page-specific UI → owning `src/pages/` module
+- Page-specific UI → owning `src/admin/pages/` or `src/storefront/pages/` module
 - Reusable view state → `src/hooks/`
 - Data operations → `src/services/`
 - Mock records → `src/data/`

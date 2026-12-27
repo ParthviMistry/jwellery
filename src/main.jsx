@@ -16,7 +16,7 @@ const { pathname } = window.location;
 const isAdmin = `${pathname.toLowerCase()}/`.startsWith(`${adminBasePath}/`);
 
 const App = isAdmin
-  ? lazy(() => import("./App.jsx"))
+  ? lazy(() => import("./admin/App.jsx"))
   : lazy(() => import("./storefront/App.jsx"));
 
 document.title = isAdmin ? appMeta.defaultTitle : appMeta.storefrontTitle;

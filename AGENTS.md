@@ -45,7 +45,8 @@ Do not treat future/reference documentation as implemented functionality.
 ## Architecture ownership
 
 - `src/routes/` — route registry: `index.js` for the admin (served from `/admin`), `storefront.js` for the client site (served from `/`).
-- `src/storefront/` — client site app and pages. Links inside the admin leave out `/admin`; links between the two apps use a plain `<a href>`.
+- `src/admin/` — admin only: `App.jsx`, `layout/` (application shell, sidebar, topbar, sign-in guard) and `pages/` (route-level screens by business area).
+- `src/storefront/` — client site only: `App.jsx`, `pages/`, `components/`, `context/` (bag, wishlist), `services/`, `data/`, `utils/` and `storefront.css`, whose rules must stay scoped to `.storefront-shell`. Do not import from `src/admin/` here, or from `src/storefront/` in the admin. Links inside the admin leave out `/admin`; links between the two apps use a plain `<a href>`.
 - `src/config/navigation.js` — shared navigation labels and navigation structure.
 - `src/config/app.js` — global application metadata/branding defaults.
 - `src/config/clientThemes.js` — client theme definitions and presentation configuration.
@@ -53,8 +54,6 @@ Do not treat future/reference documentation as implemented functionality.
 - `src/context/` — cross-page client/theme state.
 - `src/components/ui/` — low-level reusable UI primitives.
 - `src/components/common/` — application-specific reusable compositions.
-- `src/components/layout/` — application shell, sidebar, and topbar.
-- `src/pages/` — route-level screens and business-area pages.
 - `src/hooks/` — reusable view state and derived data.
 - `src/services/` — data access/business operations; currently mock/local where implemented.
 - `src/data/` — mock records and fixtures.

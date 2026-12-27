@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { ChevronRight, LogOut, Menu, Settings as SettingsIcon, User as UserIcon } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import CommandSearch from "@/components/layout/CommandSearch";
-import HelpMenu from "@/components/layout/HelpMenu";
-import { SidebarContent } from "@/components/layout/Sidebar";
-import StockNotifications from "@/components/layout/StockNotifications";
+import CommandSearch from "@/admin/layout/CommandSearch";
+import HelpMenu from "@/admin/layout/HelpMenu";
+import { SidebarContent } from "@/admin/layout/Sidebar";
+import StockNotifications from "@/admin/layout/StockNotifications";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {

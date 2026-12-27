@@ -31,16 +31,18 @@ The application is a mix of API-backed and mock-data modules. Purchases, purchas
 ├── docs/
 ├── public/
 └── src/
-    ├── components/
-    │   ├── common/
+    ├── admin/          # admin only, served from /admin
     │   ├── layout/
+    │   └── pages/
+    ├── storefront/     # client site only, served from /
+    ├── components/     # shared UI
+    │   ├── common/
     │   └── ui/
     ├── config/
     ├── context/
     ├── data/
     ├── hooks/
     ├── lib/
-    ├── pages/
     ├── routes/
     └── services/
 ```
