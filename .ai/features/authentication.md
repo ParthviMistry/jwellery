@@ -1,8 +1,9 @@
 # Authentication Scope Reference
 
-The current login screen is frontend/demo behavior.
+The current login screen is frontend/demo behavior: `src/services/auth.js` checks a demo account in the browser, and `RequireAdmin` redirects signed-out visitors to `/admin/login`.
 
 It does not establish:
+
 - secure authentication
 - a production session
 - authorization

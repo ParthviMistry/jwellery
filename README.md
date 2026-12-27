@@ -75,13 +75,13 @@ See `.ai/architecture/frontend.md` for detailed ownership rules.
 
 ## Implemented API-backed modules
 
-| Module | Current implementation |
-|---|---|
-| Purchases | List, create/edit, detail, supplier and product selection, server-side totals, payment details, and stock receipt. New purchase numbers use `P-########` (eight digits, padded; grows to ten digits as needed). |
-| Purchase returns | List, create, detail, returnable-quantity validation, proportional allocation of original discounts/tax, and stock adjustment. Refunds are recorded only when already received; the API does not initiate a refund. |
-| Products | API-backed product list and create/edit form. Product records include SKU, name, category/catalog references, price, material, weight, image URLs, and active state. New products start at zero stock. |
-| Inventory | API-backed stock view. Stock is adjusted by purchase, purchase edit/cancellation, and return transactions; manual stock adjustment is not exposed here. |
-| Catalog API | Backend endpoints and persistence exist for catalog masters such as categories, subcategories, product types, styles, and brands. Not every related frontend master/detail screen is connected to those endpoints yet. |
+| Module           | Current implementation                                                                                                                                                                                                 |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purchases        | List, create/edit, detail, supplier and product selection, server-side totals, payment details, and stock receipt. New purchase numbers use `P-########` (eight digits, padded; grows to ten digits as needed).        |
+| Purchase returns | List, create, detail, returnable-quantity validation, proportional allocation of original discounts/tax, and stock adjustment. Refunds are recorded only when already received; the API does not initiate a refund.    |
+| Products         | API-backed product list and create/edit form. Product records include SKU, name, category/catalog references, price, material, weight, image URLs, and active state. New products start at zero stock.                 |
+| Inventory        | API-backed stock view. Stock is adjusted by purchase, purchase edit/cancellation, and return transactions; manual stock adjustment is not exposed here.                                                                |
+| Catalog API      | Backend endpoints and persistence exist for catalog masters such as categories, subcategories, product types, styles, and brands. Not every related frontend master/detail screen is connected to those endpoints yet. |
 
 Product detail and other modules may still display mock data; check the individual page implementation before relying on it as persisted backend data. For purchase-specific assumptions and API routes, see `../Regnor-Backend/docs/purchasing.md`.
 
@@ -232,7 +232,7 @@ Recommended local-only environment files:
 
 ## Security status
 
-The backend currently does not configure authentication or authorization middleware, and its API endpoints allow anonymous access. The frontend login screen does not secure API requests. Do not expose the backend to an untrusted network until authentication and role/permission checks are implemented and verified.
+The backend currently does not configure authentication or authorization middleware, and its API endpoints allow anonymous access. The admin login is a demo: `src/services/auth.js` checks one account from `src/data/mock/adminAccount.js` in the browser and hides the admin screens until it matches. It does not secure API requests. Do not expose the backend to an untrusted network until authentication and role/permission checks are implemented and verified.
 
 ## Git workflow
 

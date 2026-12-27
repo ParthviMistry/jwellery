@@ -5,6 +5,7 @@
 This repository is the React frontend for a white-label jewellery admin application.
 
 Current stack:
+
 - React 18
 - Vite
 - JavaScript (not TypeScript)
@@ -18,6 +19,7 @@ Current stack:
 The current workspace is frontend-only. There is no ASP.NET backend, database, production authentication, authorization, or real API contract in this repository.
 
 Future/reference backend:
+
 - ASP.NET Core Web API
 - C#
 - Entity Framework Core
@@ -42,7 +44,8 @@ Do not treat future/reference documentation as implemented functionality.
 
 ## Architecture ownership
 
-- `src/routes/` — route registry.
+- `src/routes/` — route registry: `index.js` for the admin (served from `/admin`), `storefront.js` for the client site (served from `/`).
+- `src/storefront/` — client site app and pages. Links inside the admin leave out `/admin`; links between the two apps use a plain `<a href>`.
 - `src/config/navigation.js` — shared navigation labels and navigation structure.
 - `src/config/app.js` — global application metadata/branding defaults.
 - `src/config/clientThemes.js` — client theme definitions and presentation configuration.
@@ -65,6 +68,7 @@ Do not create a second route registry or a second shared UI system.
 The current client theme system is presentation-focused.
 
 Current implementation:
+
 - `src/config/clientThemes.js` contains theme definitions.
 - `src/context/ClientThemeContext.jsx` stores the selected theme.
 - `src/lib/theme.js` applies theme CSS variables.
@@ -73,6 +77,7 @@ Current implementation:
 - The theme selector is not currently an exposed production client-resolution mechanism.
 
 Therefore:
+
 - Add client branding through configuration/theme data.
 - Do not duplicate pages for a new client when only presentation changes.
 - Do not claim that theme selection provides tenant isolation or authorization.
@@ -100,6 +105,7 @@ Other skills are available under `.agents/skills/` when their description matche
 ## Validation
 
 Available scripts:
+
 - `npm run dev`
 - `npm run build`
 - `npm run preview`
@@ -107,6 +113,7 @@ Available scripts:
 There is currently no configured automated test or lint script.
 
 After code changes:
+
 1. Run the narrowest relevant check available.
 2. Run `npm run build` when feasible.
 3. For UI changes, inspect the affected screen and responsive states when a browser is available.
@@ -123,26 +130,31 @@ After code changes:
 ## Reference documentation
 
 Project architecture:
+
 - `.ai/architecture/frontend.md`
 - `.ai/architecture/multi-client.md`
 
 UI:
+
 - `.ai/ui/shadcn.md`
 - `.ai/ui/design-system.md`
 - `.ai/ui/responsive.md`
 
 Feature references:
+
 - `.ai/features/admin-panel.md`
 - `.ai/features/authentication.md`
 - `.ai/features/client-portal.md`
 
 Future backend/database references:
+
 - `.ai/architecture/backend.md`
 - `.ai/architecture/database.md`
 - `.ai/backend/`
 - `.ai/database/`
 
 Human documentation:
+
 - `docs/onboarding/client-onboarding.md`
 - `docs/deployment/client-deployment.md`
 - `docs/roadmap/implementation-roadmap.md`

@@ -12,6 +12,24 @@ npm run build
 npm run preview
 ```
 
+## URLs on one domain
+
+One build serves both sites from the same domain:
+
+| Path     | Serves                                                             |
+| -------- | ------------------------------------------------------------------ |
+| `/`      | Client site (`src/storefront/`, currently a placeholder home page) |
+| `/admin` | Admin panel                                                        |
+| `/api`   | Backend API                                                        |
+
+`src/main.jsx` picks the app from the URL. The web server must:
+
+1. Forward `/api/*` to the backend, never to `index.html`.
+2. Serve files that exist in `dist/` as they are.
+3. Return `/index.html` for every other path, so refreshing `/admin/products` works.
+
+The `/admin` path does not provide any access control.
+
 ## Environment configuration
 
 Use Vite environment variables for environment-specific frontend configuration.
