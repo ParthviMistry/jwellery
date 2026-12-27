@@ -16,11 +16,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { admins } from "@/data/mockData";
 import { getInitials } from "@/lib/utils";
-
-// Demo identity until the app has real sign-in.
-const [currentUser] = admins;
+import { getAdminSession, signOutAdmin } from "@/services/auth";
 
 function Breadcrumbs({ crumbs }) {
   const trail = crumbs[0] === "Dashboard" ? crumbs : ["Home", ...crumbs];
@@ -56,7 +53,13 @@ function Breadcrumbs({ crumbs }) {
 
 export default function Topbar({ crumbs = [] }) {
   const [open, setOpen] = useState(false);
+  const [currentUser] = useState(getAdminSession);
   const navigate = useNavigate();
+
+  function handleSignOut() {
+    signOutAdmin();
+    navigate("/login", { replace: true });
+  }
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-card px-4 sm:gap-3 sm:px-5">
@@ -104,7 +107,7 @@ export default function Topbar({ crumbs = [] }) {
             <SettingsIcon className="mr-2 h-4 w-4" /> Settings
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => navigate("/login")}>
+          <DropdownMenuItem onClick={handleSignOut}>
             <LogOut className="mr-2 h-4 w-4" /> Sign out
           </DropdownMenuItem>
         </DropdownMenuContent>

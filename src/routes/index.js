@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import AdminLayout from "@/components/layout/AdminLayout";
+import RequireAdmin from "@/components/layout/RequireAdmin";
 import Dashboard from "@/pages/Dashboard";
 import Login from "@/pages/Login";
 import Products from "@/pages/products/Products";
@@ -49,7 +50,7 @@ export const appRoutes = [
   },
   {
     path: "/",
-    element: createElement(AdminLayout),
+    element: createElement(RequireAdmin, null, createElement(AdminLayout)),
     children: [
       { path: "", element: createElement(Dashboard) },
       {
@@ -131,7 +132,9 @@ export const appRoutes = [
       {
         path: "transactions/purchase-return-master",
         element: createElement(PurchaseReturnMasterPage),
-        children: [{ path: ":id", element: createElement(PurchaseReturnDetail) }],
+        children: [
+          { path: ":id", element: createElement(PurchaseReturnDetail) },
+        ],
       },
       {
         path: "transactions/purchase-return-master/new",
