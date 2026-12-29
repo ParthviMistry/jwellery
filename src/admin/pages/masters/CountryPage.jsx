@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useFormik } from "formik";
 
-
 import CommonDialog from "@/components/common/CommonDialog";
 import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
@@ -214,9 +213,29 @@ const CountryPage = () => {
         saving={saving}
         initialFocusRef={countryNameInputRef}
       >
-        <TextField ref={countryNameInputRef} id="country-name" label="Name" required placeholder="e.g. India" {...bindField(formik, "name")} />
-        <TextField id="country-phone-code" label="Phone Code" required inputMode="numeric" placeholder="e.g. 91" {...bindField(formik, "phoneCode")} />
-        <TextField id="country-alias" label="Alias" required placeholder="e.g. US-XX" {...bindField(formik, "alias")} />
+        <TextField
+          ref={countryNameInputRef}
+          id="country-name"
+          label="Name"
+          required
+          placeholder="e.g. India"
+          {...bindField(formik, "name")}
+        />
+        <TextField
+          id="country-phone-code"
+          label="Phone Code"
+          required
+          inputMode="numeric"
+          placeholder="e.g. 91"
+          {...bindField(formik, "phoneCode")}
+        />
+        <TextField
+          id="country-alias"
+          label="Alias"
+          required
+          placeholder="e.g. US-XX"
+          {...bindField(formik, "alias")}
+        />
       </FormDialog>
 
       <DeleteDialog

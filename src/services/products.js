@@ -10,7 +10,9 @@ export async function getProducts() {
 
 export async function getProductCategories() {
   const products = await getProductsRequest();
-  return [...new Set(products.map((product) => product.category).filter(Boolean))];
+  return [
+    ...new Set(products.map((product) => product.category).filter(Boolean)),
+  ];
 }
 
 export function getProductById(id) {
@@ -30,14 +32,18 @@ export function searchProducts(products, query) {
   });
 }
 
-export function filterProducts(products, { category = "all", status = "all" } = {}) {
+export function filterProducts(
+  products,
+  { category = "all", status = "all" } = {},
+) {
   return products.filter((product) => {
     const matchesCategory = category === "all" || product.category === category;
-    const stockStatus = product.stockQuantity <= 0
-      ? "Out of Stock"
-      : product.stockQuantity <= 5
-        ? "Low Stock"
-        : "Active";
+    const stockStatus =
+      product.stockQuantity <= 0
+        ? "Out of Stock"
+        : product.stockQuantity <= 5
+          ? "Low Stock"
+          : "Active";
     const matchesStatus = status === "all" || stockStatus === status;
     return matchesCategory && matchesStatus;
   });

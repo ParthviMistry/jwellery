@@ -228,7 +228,15 @@ const CityPage = () => {
         initialFocusRef={cityNameInputRef}
         submitDisabled={states.length === 0}
       >
-        <TextField ref={cityNameInputRef} id="city-name" label="Name" required placeholder="e.g. Surat" maxLength={100} {...bindField(formik, "name")} />
+        <TextField
+          ref={cityNameInputRef}
+          id="city-name"
+          label="Name"
+          required
+          placeholder="e.g. Surat"
+          maxLength={100}
+          {...bindField(formik, "name")}
+        />
         <SelectField
           id="city-state"
           label="State"
@@ -237,9 +245,15 @@ const CityPage = () => {
           disabled={statesLoading || saving}
           options={states.map((state) => ({
             value: String(state.id),
-            label: state.countryName ? `${state.name} (${state.countryName})` : state.name,
+            label: state.countryName
+              ? `${state.name} (${state.countryName})`
+              : state.name,
           }))}
-          hint={!statesLoading && states.length === 0 ? "No states are available. Add a state before creating a city." : undefined}
+          hint={
+            !statesLoading && states.length === 0
+              ? "No states are available. Add a state before creating a city."
+              : undefined
+          }
           {...bindSelect(formik, "stateId")}
         />
       </FormDialog>

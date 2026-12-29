@@ -12,7 +12,7 @@ import StatusBadge from "@/components/common/StatusBadge";
 import { useTableList } from "@/hooks/useTableList";
 import { validateFields } from "@/lib/form";
 import { cn } from "@/lib/utils";
-import { deleteCatalogItem, getCatalogItems, saveCatalogItem } from "@/services/catalog";
+import { deleteCategoryItem, getCategoryItems, saveCategoryItem } from "@/services/categories";
 import { getApiError, getProducts } from "@/services/purchases";
 import { statusFilter } from "@/utils/constant";
 
@@ -57,7 +57,7 @@ function ProductCountCard({ records }) {
   );
 }
 
-export default function CatalogMasterPage({ resource, title, subtitle, fields = [] }) {
+export default function CategoryMasterPage({ resource, title, subtitle, fields = [] }) {
   const [records, setRecords] = useState([]);
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState(null);
@@ -78,8 +78,8 @@ export default function CatalogMasterPage({ resource, title, subtitle, fields = 
     setLoadError("");
     try {
       const [items, categoryItems] = await Promise.all([
-        getCatalogItems(resource),
-        resource === "subcategories" ? getCatalogItems("categories") : Promise.resolve([]),
+        getCategoryItems(resource),
+        resource === "subcategories" ? getCategoryItems("categories") : Promise.resolve([]),
       ]);
       setRecords(items);
       setCategories(categoryItems);
@@ -186,7 +186,7 @@ export default function CatalogMasterPage({ resource, title, subtitle, fields = 
         categoryId: resource === "subcategories" ? Number(form.categoryId) : null,
         isActive: Boolean(form.isActive),
       };
-      const saved = await saveCatalogItem(resource, payload, selected?.id);
+      const saved = await saveCategoryItem(resource, payload, selected?.id);
       setRecords((current) => selected
         ? current.map((item) => item.id === saved.id ? saved : item)
         : [saved, ...current]);
@@ -204,7 +204,7 @@ export default function CatalogMasterPage({ resource, title, subtitle, fields = 
     setDeleting(true);
     setDeleteError("");
     try {
-      await deleteCatalogItem(resource, toDelete.id);
+      await deleteCategoryItem(resource, toDelete.id);
       setRecords((current) => current.filter((item) => item.id !== toDelete.id));
       setToDelete(null);
       toast.success(`${title} deleted.`);

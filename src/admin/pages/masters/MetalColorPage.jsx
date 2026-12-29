@@ -9,7 +9,12 @@ const columns = [
 ];
 
 const formFields = [
-  { key: "name", label: "Name", required: true, placeholder: "e.g. Yellow Gold" },
+  {
+    key: "name",
+    label: "Name",
+    required: true,
+    placeholder: "e.g. Yellow Gold",
+  },
   { key: "code", label: "Code", required: true, placeholder: "e.g. YG" },
 ];
 

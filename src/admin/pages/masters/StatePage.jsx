@@ -135,7 +135,9 @@ const StatePage = () => {
   const list = useTableList({
     rows: states,
     columns: stateColumns,
-    filters: [{ id: "country", label: "Country", value: (state) => state.countryName }],
+    filters: [
+      { id: "country", label: "Country", value: (state) => state.countryName },
+    ],
   });
 
   const openCreateDialog = () => {
@@ -225,17 +227,38 @@ const StatePage = () => {
         initialFocusRef={stateNameInputRef}
         submitDisabled={countries.length === 0}
       >
-        <TextField ref={stateNameInputRef} id="state-name" label="Name" required placeholder="e.g. Gujarat" {...bindField(formik, "name")} />
-        <TextField id="state-alias" label="Alias" placeholder="e.g. GJ" {...bindField(formik, "alias")} />
+        <TextField
+          ref={stateNameInputRef}
+          id="state-name"
+          label="Name"
+          required
+          placeholder="e.g. Gujarat"
+          {...bindField(formik, "name")}
+        />
+        <TextField
+          id="state-alias"
+          label="Alias"
+          placeholder="e.g. GJ"
+          {...bindField(formik, "alias")}
+        />
         <SelectField
           id="state-country"
           label="Country"
           required
           className="md:col-span-2"
-          placeholder={countriesLoading ? "Loading countries…" : "Select a country"}
+          placeholder={
+            countriesLoading ? "Loading countries…" : "Select a country"
+          }
           disabled={countriesLoading || saving}
-          options={countries.map((country) => ({ value: String(country.id), label: country.name }))}
-          hint={!countriesLoading && countries.length === 0 ? "No countries are available. Add a country before creating a state." : undefined}
+          options={countries.map((country) => ({
+            value: String(country.id),
+            label: country.name,
+          }))}
+          hint={
+            !countriesLoading && countries.length === 0
+              ? "No countries are available. Add a country before creating a state."
+              : undefined
+          }
           {...bindSelect(formik, "countryId")}
         />
       </FormDialog>

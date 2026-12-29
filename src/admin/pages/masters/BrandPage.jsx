@@ -1,5 +1,5 @@
 import React from "react";
-import CatalogMasterPage from "@/components/common/CatalogMasterPage";
+import CategoryMasterPage from "@/components/common/CategoryMasterPage";
 
 const fields = [
   { key: "name", label: "Name", required: true, maxLength: 150 },
@@ -9,5 +9,12 @@ const fields = [
 ];
 
 export default function BrandPage() {
-  return <CatalogMasterPage resource="brands" title="Brand" subtitle="Manage brand identities and catalogue labels." fields={fields} />;
+  return (
+    <CategoryMasterPage
+      resource="brands"
+      title="Brand"
+      subtitle="Manage brand identities and catalogue labels."
+      fields={fields}
+    />
+  );
 }

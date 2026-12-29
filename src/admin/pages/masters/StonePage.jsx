@@ -9,7 +9,12 @@ import { Select } from "@/components/ui/select";
 import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
 import ListActions from "@/components/common/ListActions";
-import { SelectField, SwitchField, TextField, TextareaField } from "@/components/common/FormField";
+import {
+  SelectField,
+  SwitchField,
+  TextField,
+  TextareaField,
+} from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
 import { bindField, bindSelect, focusFirstError } from "@/lib/form";
 import { useLoader } from "@/hooks/use-loader";
@@ -390,7 +395,8 @@ const StonePage = () => {
       { id: "clarity", label: "Clarity", value: (stone) => stone.clarity },
       { id: "availability", label: "Availability", value: getAvailability },
     ],
-    searchText: (stone) => [stone.lab, stone.report, stone.colorType, stone.growthType].join(" "),
+    searchText: (stone) =>
+      [stone.lab, stone.report, stone.colorType, stone.growthType].join(" "),
   });
 
   const openCreatePage = () => {
@@ -464,7 +470,15 @@ const StonePage = () => {
   );
 
   const renderEnumSelect = (key, label, options) => (
-    <SelectField key={key} id={`stone-${key}`} label={label} required options={options} disabled={saving} {...bindSelect(formik, key)} />
+    <SelectField
+      key={key}
+      id={`stone-${key}`}
+      label={label}
+      required
+      options={options}
+      disabled={saving}
+      {...bindSelect(formik, key)}
+    />
   );
 
   const handleColorTypeChange = (colorType) => {
@@ -536,7 +550,10 @@ const StonePage = () => {
             label="Shape"
             required
             placeholder="Select shape"
-            options={shapes.map((shape) => ({ value: String(shape.id), label: shape.name }))}
+            options={shapes.map((shape) => ({
+              value: String(shape.id),
+              label: shape.name,
+            }))}
             disabled={saving}
             {...bindSelect(formik, "shapeId")}
           />
@@ -624,7 +641,14 @@ const StonePage = () => {
 
       <section className="space-y-3">
         <h3 className="text-sm font-semibold">Description and availability</h3>
-        <TextareaField id="stone-description" label="Description" maxLength={4000} disabled={saving} inputClassName="min-h-24" {...bindField(formik, "description")} />
+        <TextareaField
+          id="stone-description"
+          label="Description"
+          maxLength={4000}
+          disabled={saving}
+          inputClassName="min-h-24"
+          {...bindField(formik, "description")}
+        />
         <SwitchField
           id="stone-isAvailable"
           label="Available"

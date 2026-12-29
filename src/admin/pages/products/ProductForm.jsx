@@ -13,7 +13,7 @@ import PageHeader from "@/components/common/PageHeader";
 import ProductThumbnail from "@/components/common/ProductThumbnail";
 import { focusFirstError } from "@/lib/form";
 import { cn, formatCurrency } from "@/lib/utils";
-import { getCatalogItems } from "@/services/catalog";
+import { getCategoryItems } from "@/services/categories";
 import { getApiError, getProduct, saveProduct } from "@/services/purchases";
 import { getShapes } from "@/services/shapes";
 import { getStones } from "@/services/stones";
@@ -41,9 +41,9 @@ const emptyMasters = { categories: [], subcategories: [], types: [], styles: [],
 
 // The form still works without these lists, so one failing doesn't block it.
 const optionalMasters = [
-  { key: "subcategories", label: "subcategories", load: () => getCatalogItems("subcategories") },
-  { key: "styles", label: "styles", load: () => getCatalogItems("styles") },
-  { key: "brands", label: "brands", load: () => getCatalogItems("brands") },
+  { key: "subcategories", label: "subcategories", load: () => getCategoryItems("subcategories") },
+  { key: "styles", label: "styles", load: () => getCategoryItems("styles") },
+  { key: "brands", label: "brands", load: () => getCategoryItems("brands") },
   { key: "stones", label: "stones", load: getStones },
   { key: "shapes", label: "shapes", load: getShapes },
 ];
@@ -299,8 +299,8 @@ export default function ProductForm() {
     setLoading(true);
     setLoadError("");
     Promise.all([
-      getCatalogItems("categories"),
-      getCatalogItems("product-types"),
+      getCategoryItems("categories"),
+      getCategoryItems("product-types"),
       id ? getProduct(id, true) : Promise.resolve(null),
       Promise.allSettled(optionalMasters.map(({ load }) => load())),
     ])

@@ -60,7 +60,7 @@ export function StoreProvider({ children }) {
       ["categories", "subcategories", "product-types", "styles", "brands"].map(
         async (key) => {
           try {
-            return [key, cleanList(await api.catalog(key))];
+            return [key, cleanList(await api.category(key))];
           } catch {
             return [key, []];
           }

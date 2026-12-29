@@ -14,7 +14,7 @@ async function request(config) {
 
 export const api = {
   products: () => request({ url: "/Product/GetProducts", params: { includeInactive: false } }),
-  catalog: (resource) => request({ url: `/Catalog/${encodeURIComponent(resource)}` }),
+  category: (resource) => request({ url: `/Category/${encodeURIComponent(resource)}` }),
   cities: () => request({ url: "/City/GetAllCities" }),
   registerCustomer: (payload) =>
     request({ url: "/UserMaster/AddUserMaster", method: "post", data: payload }),

@@ -1,5 +1,5 @@
 import React from "react";
-import CatalogMasterPage from "@/components/common/CatalogMasterPage";
+import CategoryMasterPage from "@/components/common/CategoryMasterPage";
 
 const fields = [
   { key: "name", label: "Name", required: true, maxLength: 100 },
@@ -8,5 +8,12 @@ const fields = [
 ];
 
 export default function CategoryPage() {
-  return <CatalogMasterPage resource="categories" title="Category" subtitle="Manage product categories for the jewellery catalog." fields={fields} />;
+  return (
+    <CategoryMasterPage
+      resource="categories"
+      title="Category"
+      subtitle="Manage product categories for the jewellery catalog."
+      fields={fields}
+    />
+  );
 }

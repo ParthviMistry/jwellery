@@ -204,8 +204,24 @@ const ShapePage = () => {
         saving={saving}
         initialFocusRef={nameInputRef}
       >
-        <TextField ref={nameInputRef} id="shape-name" label="Name" required placeholder="e.g. Round" maxLength={100} disabled={saving} {...bindField(formik, "name")} />
-        <TextField id="shape-img-path" label="Image Path" placeholder="https://example.com/shape-round.png" maxLength={1000} disabled={saving} {...bindField(formik, "imgPath")} />
+        <TextField
+          ref={nameInputRef}
+          id="shape-name"
+          label="Name"
+          required
+          placeholder="e.g. Round"
+          maxLength={100}
+          disabled={saving}
+          {...bindField(formik, "name")}
+        />
+        <TextField
+          id="shape-img-path"
+          label="Image Path"
+          placeholder="https://example.com/shape-round.png"
+          maxLength={1000}
+          disabled={saving}
+          {...bindField(formik, "imgPath")}
+        />
       </FormDialog>
 
       <DeleteDialog

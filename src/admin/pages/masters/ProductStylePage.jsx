@@ -1,5 +1,5 @@
 import React from "react";
-import CatalogMasterPage from "@/components/common/CatalogMasterPage";
+import CategoryMasterPage from "@/components/common/CategoryMasterPage";
 
 const fields = [
   { key: "name", label: "Name", required: true, maxLength: 100 },
@@ -7,5 +7,12 @@ const fields = [
 ];
 
 export default function ProductStylePage() {
-  return <CatalogMasterPage resource="styles" title="Product Style" subtitle="Manage jewellery styles and design expressions." fields={fields} />;
+  return (
+    <CategoryMasterPage
+      resource="styles"
+      title="Product Style"
+      subtitle="Manage jewellery styles and design expressions."
+      fields={fields}
+    />
+  );
 }

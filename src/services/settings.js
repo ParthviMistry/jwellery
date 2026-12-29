@@ -10,5 +10,8 @@ export function getStoredSettings() {
 }
 
 export function storeSettings(changes) {
-  localStorage.setItem(storageKey, JSON.stringify({ ...getStoredSettings(), ...changes }));
+  localStorage.setItem(
+    storageKey,
+    JSON.stringify({ ...getStoredSettings(), ...changes }),
+  );
 }

@@ -1,10 +1,21 @@
-import { fetchAllPages, getProducts, getPurchaseReturns, getPurchases } from "@/services/purchases";
+import {
+  fetchAllPages,
+  getProducts,
+  getPurchaseReturns,
+  getPurchases,
+} from "@/services/purchases";
 import { orders, revenueTrend, categorySales } from "@/data/mockData";
 
 // Sales figures only. Stock comes from getInventoryAlerts, so a product API failure can't blank these.
 export function getDashboardMetrics() {
-  const totalRevenue = revenueTrend.reduce((sum, month) => sum + month.revenue, 0);
-  const totalOrders = revenueTrend.reduce((sum, month) => sum + month.orders, 0);
+  const totalRevenue = revenueTrend.reduce(
+    (sum, month) => sum + month.revenue,
+    0,
+  );
+  const totalOrders = revenueTrend.reduce(
+    (sum, month) => sum + month.orders,
+    0,
+  );
 
   return {
     totalRevenue,
@@ -17,7 +28,9 @@ export function getDashboardMetrics() {
 
 export function getRecentOrders(limit = 5) {
   return [...orders]
-    .sort((a, b) => new Date(b.date) - new Date(a.date) || b.id.localeCompare(a.id))
+    .sort(
+      (a, b) => new Date(b.date) - new Date(a.date) || b.id.localeCompare(a.id),
+    )
     .slice(0, limit);
 }
 
@@ -33,9 +46,15 @@ export function getTopProducts(limit = 4) {
     .flatMap((order) => order.items)
     .forEach(({ name, qty, price }) => {
       const product = totals.get(name) || { name, units: 0, revenue: 0 };
-      totals.set(name, { name, units: product.units + qty, revenue: product.revenue + qty * price });
+      totals.set(name, {
+        name,
+        units: product.units + qty,
+        revenue: product.revenue + qty * price,
+      });
     });
-  return [...totals.values()].sort((a, b) => b.units - a.units || b.revenue - a.revenue).slice(0, limit);
+  return [...totals.values()]
+    .sort((a, b) => b.units - a.units || b.revenue - a.revenue)
+    .slice(0, limit);
 }
 
 export const TRANSACTION_DAYS = 90;
