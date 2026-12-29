@@ -100,25 +100,12 @@
   z-index: 20;
   border-bottom: 1px solid #e9e4dc;
 }
-.storefront-shell .wordmark {
-  font-family: var(--serif);
-  font-size: 26px;
-  letter-spacing: 4px;
-  line-height: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 150px;
+.storefront-shell .store-logo {
+  width: auto;
+  height: 48px;
 }
-.storefront-shell .wordmark > span {
-  font-family: var(--sans);
-  font-size: 8px;
-  vertical-align: top;
-}
-.storefront-shell .wordmark small {
-  font: 8px var(--sans);
-  letter-spacing: 3px;
-  margin-top: 7px;
+.storefront-shell .store-logo-link {
+  flex-shrink: 0;
 }
 .storefront-shell .desktop-nav {
   display: flex;
@@ -755,10 +742,8 @@
   gap: 50px;
   padding-bottom: 55px;
 }
-.storefront-shell .wordmark.light {
-  align-items: flex-start;
-  color: #f3eee5;
-  font-size: 25px;
+.storefront-shell .footer-brand .store-logo {
+  height: 56px;
 }
 .storefront-shell .footer-brand p {
   font-size: 11px;
@@ -1611,14 +1596,8 @@
     height: 66px;
     padding: 0 17px;
   }
-  .storefront-shell .wordmark {
-    font-size: 22px;
-    min-width: auto;
-  }
-  .storefront-shell .wordmark small {
-    font-size: 7px;
-    letter-spacing: 2px;
-    margin-top: 5px;
+  .storefront-shell .store-logo {
+    height: 38px;
   }
   .storefront-shell .desktop-nav,
   .storefront-shell .desktop-only,

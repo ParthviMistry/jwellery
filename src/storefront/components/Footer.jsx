@@ -1,15 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Instagram, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
+import BrandLogo from "@/components/common/BrandLogo";
 
 function Footer() {
   return (
     <footer className="footer">
       <div className="footer-main">
         <div className="footer-brand">
-          <div className="wordmark light">
-            REGNOR<small>FINE JEWELLERY</small>
-          </div>
+          <BrandLogo className="store-logo" />
           <p>
             Modern heirlooms, thoughtfully considered. Pieces to mark the
             everyday and the unforgettable.

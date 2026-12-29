@@ -14,6 +14,7 @@ import {
   Sun,
 } from "lucide-react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
+import BrandLogo from "@/components/common/BrandLogo";
 import { useStore } from "@/storefront/context/StoreProvider";
 import { productImage } from "@/storefront/utils/formatters";
 
@@ -118,9 +119,8 @@ function Header() {
         >
           <Menu />
         </button>
-        <Link to="/" className="wordmark">
-          REGNOR<span>®</span>
-          <small>FINE JEWELLERY</small>
+        <Link to="/" className="store-logo-link">
+          <BrandLogo className="store-logo" />
         </Link>
         <nav className="desktop-nav" onFocus={openMenu}>
           <button
@@ -312,9 +312,7 @@ function Header() {
       {mobile && (
         <div className="mobile-menu">
           <div className="mobile-menu-top">
-            <span className="wordmark">
-              REGNOR<small>FINE JEWELLERY</small>
-            </span>
+            <BrandLogo className="store-logo" />
             <button
               className="icon-btn"
               onClick={() => setMobile(false)}
