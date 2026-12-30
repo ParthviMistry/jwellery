@@ -7,10 +7,10 @@ export default function AuthPage({ children }) {
   return (
     <main className="login-page">
       <div className="account-aside">
-        <StoneFacets className="login-stone" />
-        <BrandLogo className="login-logo" />
+        <StoneFacets animated className="login-stone" />
+        <BrandLogo className="login-logo animate-breathe" />
         <div className="login-tagline">
-          <h2>
+          <h2 className="animate-breathe">
             Made to be
             <br />
             <em>treasured.</em>

@@ -35,14 +35,14 @@ export default function Login() {
   return (
     <div className="grid min-h-screen bg-card lg:grid-cols-2">
       <div className="relative flex flex-col justify-between overflow-hidden bg-ink px-6 py-8 text-white sm:px-12 lg:p-14">
-        <StoneFacets className="pointer-events-none absolute -right-24 top-1/2 w-72 -translate-y-1/2 text-gold/40 lg:-right-32 lg:top-[45%] lg:w-[540px]" />
+        <StoneFacets animated className="pointer-events-none absolute -right-24 top-1/2 w-72 -translate-y-1/2 text-gold/40 lg:-right-32 lg:top-[45%] lg:w-[540px]" />
         <div className="relative">
-          <BrandLogo className="h-14 max-w-full lg:h-20" />
+          <BrandLogo className="animate-breathe h-14 max-w-full lg:h-20" />
           <p className="mt-3 text-sm text-white/80">
             {selectedTheme.logoSubtitle}
           </p>
         </div>
-        <p className="relative mt-24 hidden max-w-md font-display text-4xl font-semibold leading-tight lg:block">
+        <p className="animate-breathe relative mt-24 hidden max-w-md font-display text-4xl font-semibold leading-tight lg:block">
           Every stone, order and sale in one place.
         </p>
       </div>

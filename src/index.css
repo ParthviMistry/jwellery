@@ -140,6 +140,81 @@
       animation: none;
     }
   }
+  /* Slow zoom in and out, anchored on the left so text stays aligned. */
+  .animate-breathe {
+    transform-origin: left center;
+    animation: breathe 4s ease-in-out infinite alternate;
+  }
+  @keyframes breathe {
+    to {
+      transform: scale(1.06);
+    }
+  }
+  /* Animated StoneFacets: the lines draw in, light moves round the facets and small glints twinkle. */
+  .stone-turn {
+    transform-origin: 200px 200px;
+    animation: stone-turn 90s linear infinite;
+  }
+  .stone-turn circle,
+  .stone-turn path {
+    stroke-dasharray: 1;
+    animation: stone-draw 1.8s ease-out backwards;
+  }
+  .stone-turn g path {
+    fill: currentColor;
+    fill-opacity: 0;
+    animation:
+      stone-draw 1.8s ease-out backwards,
+      stone-facet 6s ease-in-out calc(1.5s + var(--facet-delay)) infinite;
+  }
+  .stone-glint {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: stone-glint 5s ease-in-out infinite;
+  }
+  @keyframes stone-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes stone-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes stone-facet {
+    0%,
+    40%,
+    100% {
+      fill-opacity: 0;
+    }
+    18% {
+      fill-opacity: 0.6;
+    }
+  }
+  @keyframes stone-glint {
+    0%,
+    30%,
+    100% {
+      opacity: 0;
+      transform: scale(0.2) rotate(-45deg);
+    }
+    15% {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .animate-breathe,
+    .stone-turn,
+    .stone-turn circle,
+    .stone-turn path,
+    .stone-turn g path,
+    .stone-glint {
+      animation: none;
+    }
+  }
   .bg-gold-sheen {
     background-image: linear-gradient(
       100deg,
