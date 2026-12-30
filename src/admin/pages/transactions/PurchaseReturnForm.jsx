@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import BackLink from "@/components/common/BackLink";
-import { SelectField, TextField, TextareaField } from "@/components/common/FormField";
+import { DateField, SelectField, TextField, TextareaField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -136,7 +136,7 @@ export default function PurchaseReturnForm() {
       </CardContent></Card>}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card><CardHeader><CardTitle>Return and refund information</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2">
-          <TextField id="return-date" label="Return date" type="date" required value={form.returnDate} onChange={(e) => setForm((v) => ({ ...v, returnDate: e.target.value }))} />
+          <DateField id="return-date" label="Return date" required value={form.returnDate} onChange={(value) => setForm((v) => ({ ...v, returnDate: value }))} />
           <TextField id="return-roundoff" label="Round-off (+/-)" type="number" step="0.01" value={form.roundOff} onChange={(e) => setForm((v) => ({ ...v, roundOff: e.target.value }))} />
           <TextField id="refunded" label="Refund received (optional)" hint="Only enter an amount already refunded by the supplier." type="number" min="0" step="0.01" value={form.refundedAmount} onChange={(e) => setForm((v) => ({ ...v, refundedAmount: e.target.value }))} />
           <SelectField id="refund-method" label="Refund method" emptyLabel="Not refunded" options={paymentMethods} value={form.refundMethod} onChange={(value) => setForm((v) => ({ ...v, refundMethod: value }))} />

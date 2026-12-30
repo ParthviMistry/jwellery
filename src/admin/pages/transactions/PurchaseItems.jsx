@@ -33,6 +33,10 @@ const discountTypes = [
   { value: "amount", label: "Fixed amount" },
 ];
 
+// Calculated amounts are read-only, but stay at full contrast so they are easy to read.
+const amountClass =
+  "bg-muted font-medium tabular-nums disabled:cursor-default disabled:opacity-100";
+
 // Each item is saved as soon as it is added, changed or deleted.
 //   draft, setDraft  the item being entered: { purchaseDetailId, form }, with no ID for a new item
 //   onChanged        reloads the items and totals after a save
@@ -213,6 +217,53 @@ export default function PurchaseItems({
             value={form.remarks}
             onChange={(e) => setField("remarks", e.target.value)}
           />
+          <TextField
+            id="line-subtotal"
+            label="Subtotal"
+            inputClassName={amountClass}
+            value={toMoney(amounts.subTotal)}
+            disabled
+          />
+          <TextField
+            id="line-discount-total"
+            label="Discount"
+            inputClassName={amountClass}
+            value={toMoney(amounts.discount)}
+            disabled
+          />
+          <TextField
+            id="line-total"
+            label="Item total"
+            inputClassName={`${amountClass} text-base font-semibold`}
+            value={toMoney(amounts.total)}
+            disabled
+          />
+          <div className="flex flex-wrap items-end gap-2">
+            {(purchaseDetailId || form.productId) && (
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1 px-2"
+                onClick={resetDraft}
+                disabled={saving}
+              >
+                {purchaseDetailId ? "Cancel" : "Clear"}
+              </Button>
+            )}
+            <Button
+              type="submit"
+              variant="gold"
+              className="flex-1 px-2"
+              disabled={saving || disabled}
+            >
+              {purchaseDetailId ? <Pencil /> : <Plus />}{" "}
+              {saving
+                ? "Saving…"
+                : purchaseDetailId
+                  ? "Update item"
+                  : "Add item"}
+            </Button>
+          </div>
           {error && (
             <p
               role="alert"
@@ -221,36 +272,6 @@ export default function PurchaseItems({
               {error}
             </p>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-4">
-            <p className="text-sm text-muted-foreground">
-              Subtotal {toMoney(amounts.subTotal)} · Discount{" "}
-              {toMoney(amounts.discount)} · Item total {toMoney(amounts.total)}
-            </p>
-            <div className="flex gap-2">
-              {(purchaseDetailId || form.productId) && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={resetDraft}
-                  disabled={saving}
-                >
-                  {purchaseDetailId ? "Cancel edit" : "Clear"}
-                </Button>
-              )}
-              <Button
-                type="submit"
-                variant="outline"
-                disabled={saving || disabled}
-              >
-                {purchaseDetailId ? <Pencil /> : <Plus />}{" "}
-                {saving
-                  ? "Saving…"
-                  : purchaseDetailId
-                    ? "Update item"
-                    : "Add item"}
-              </Button>
-            </div>
-          </div>
         </form>
 
         {lines.length === 0 ? (

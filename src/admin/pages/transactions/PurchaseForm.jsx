@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
+import { Pencil } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import PurchaseItems from "@/admin/pages/transactions/PurchaseItems";
 import BackLink from "@/components/common/BackLink";
 import {
+  DateField,
   SelectField,
   TextField,
   TextareaField,
@@ -55,7 +57,7 @@ function getErrorBox(error) {
   );
 }
 
-function BillFields({ invoiceNo, suppliers, bill, setBill }) {
+function BillFields({ invoiceNo, suppliers, bill, setBill, disabled }) {
   const setField = (key, value) =>
     setBill((current) => ({ ...current, [key]: value }));
   return (
@@ -73,6 +75,7 @@ function BillFields({ invoiceNo, suppliers, bill, setBill }) {
         required
         placeholder="Select supplier"
         options={suppliers}
+        disabled={disabled}
         value={bill.supplierId}
         onChange={(value) => setField("supplierId", value)}
       />
@@ -81,16 +84,17 @@ function BillFields({ invoiceNo, suppliers, bill, setBill }) {
         label="Supplier bill number"
         required
         maxLength={100}
+        disabled={disabled}
         value={bill.billNo}
         onChange={(e) => setField("billNo", e.target.value)}
       />
-      <TextField
+      <DateField
         id="bill-date"
         label="Bill date"
         required
-        type="date"
+        disabled={disabled}
         value={bill.billDate}
-        onChange={(e) => setField("billDate", e.target.value)}
+        onChange={(value) => setField("billDate", value)}
       />
     </CardContent>
   );
@@ -188,13 +192,17 @@ function NewPurchase() {
   );
 }
 
-// Steps 2 and 3: items save one at a time; supplier bill and payment save together at the end.
+// Steps 2 and 3: the bill and each item have their own save; payment saves at the end.
+// Save purchase also saves any bill changes that are still open.
 function EditPurchase({ id }) {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [bill, setBill] = useState(blankBill);
   const [savedBill, setSavedBill] = useState(blankBill);
+  const [billLocked, setBillLocked] = useState(true);
+  const [billSaving, setBillSaving] = useState(false);
+  const [billError, setBillError] = useState("");
   const [payment, setPayment] = useState(null);
   const [draft, setDraft] = useState({
     purchaseDetailId: null,
@@ -215,6 +223,8 @@ function EditPurchase({ id }) {
         };
         setBill(currentBill);
         setSavedBill(currentBill);
+        // Older purchases have no bill number, which is needed to save.
+        setBillLocked(!getBillError(currentBill));
         setPayment({
           roundOff: String(purchase.roundOff),
           paidAmount: String(purchase.paidAmount),
@@ -303,6 +313,41 @@ function EditPurchase({ id }) {
     return getBillError(bill);
   }
 
+  async function saveBill() {
+    if (Object.keys(bill).some((key) => bill[key] !== savedBill[key])) {
+      await updatePurchaseBill({
+        purchaseMasterId: Number(id),
+        ...toBillPayload(bill),
+      });
+      setSavedBill(bill);
+    }
+    setBillError("");
+    setBillLocked(true);
+  }
+
+  async function submitBill(event) {
+    event.preventDefault();
+    const invalid = getBillError(bill);
+    setBillError(invalid);
+    if (invalid) return;
+
+    setBillSaving(true);
+    try {
+      await saveBill();
+      toast.success("Supplier bill updated.");
+    } catch (requestError) {
+      setBillError(getApiError(requestError));
+    } finally {
+      setBillSaving(false);
+    }
+  }
+
+  function cancelBill() {
+    setBill(savedBill);
+    setBillError("");
+    setBillLocked(true);
+  }
+
   async function submit(event) {
     event.preventDefault();
     const invalid = getSaveError();
@@ -311,13 +356,7 @@ function EditPurchase({ id }) {
 
     setSaving(true);
     try {
-      if (Object.keys(bill).some((key) => bill[key] !== savedBill[key])) {
-        await updatePurchaseBill({
-          purchaseMasterId: Number(id),
-          ...toBillPayload(bill),
-        });
-        setSavedBill(bill);
-      }
+      await saveBill();
       await updatePurchasePayment({
         purchaseMasterId: Number(id),
         roundOff: Number(payment.roundOff || 0),
@@ -338,7 +377,7 @@ function EditPurchase({ id }) {
     <>
       <PageHeader
         title={`Purchase ${purchase.invoiceNo || id}`}
-        subtitle="Items are saved as you add them. Supplier bill and payment are saved with Save purchase."
+        subtitle="Items are saved as you add them. Payment details are saved with Save purchase."
       />
       {products.length === 0 && (
         <p className="rounded-md bg-muted p-3 text-sm">
@@ -350,15 +389,49 @@ function EditPurchase({ id }) {
         </p>
       )}
       <Card>
-        <CardHeader>
+        <CardHeader className="flex-row items-center justify-between space-y-0">
           <CardTitle>Supplier bill</CardTitle>
+          {billLocked && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setBillLocked(false)}
+              disabled={saving}
+            >
+              <Pencil /> Edit bill
+            </Button>
+          )}
         </CardHeader>
-        <BillFields
-          invoiceNo={purchase.invoiceNo || ""}
-          suppliers={suppliers}
-          bill={bill}
-          setBill={setBill}
-        />
+        <form onSubmit={submitBill} noValidate>
+          <BillFields
+            invoiceNo={purchase.invoiceNo || ""}
+            suppliers={suppliers}
+            bill={bill}
+            setBill={setBill}
+            disabled={billLocked || billSaving || saving}
+          />
+          {!billLocked && (
+            <CardContent className="space-y-3">
+              {getErrorBox(billError)}
+              <div className="flex justify-end gap-2">
+                {!getBillError(savedBill) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={cancelBill}
+                    disabled={billSaving || saving}
+                  >
+                    Cancel
+                  </Button>
+                )}
+                <Button type="submit" disabled={billSaving || saving}>
+                  {billSaving ? "Updating…" : "Update bill"}
+                </Button>
+              </div>
+            </CardContent>
+          )}
+        </form>
       </Card>
 
       <PurchaseItems
@@ -445,7 +518,7 @@ function EditPurchase({ id }) {
           <Button type="button" variant="outline" asChild>
             <Link to={listUrl}>Close</Link>
           </Button>
-          <Button type="submit" variant="gold" disabled={saving}>
+          <Button type="submit" variant="gold" disabled={saving || billSaving}>
             {saving ? "Saving…" : "Save purchase"}
           </Button>
         </div>

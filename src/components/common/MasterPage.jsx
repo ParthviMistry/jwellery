@@ -4,7 +4,7 @@ import { formatDate } from "@/lib/utils";
 import { useTableList } from "@/hooks/useTableList";
 import ListActions from "@/components/common/ListActions";
 import FormDialog from "@/components/common/FormDialog";
-import { SwitchField, TextField, TextareaField } from "@/components/common/FormField";
+import { DateField, SwitchField, TextField, TextareaField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
 import DeleteDialog from "@/components/common/DeleteDialog";
 import StatusBadge from "@/components/common/StatusBadge";
@@ -166,6 +166,9 @@ export default function MasterPage({
             value: formState[field.key] ?? "",
             onChange: (event) => handleFieldChange(field.key, event.target.value),
           };
+          if (field.type === "date") {
+            return <DateField key={field.key} {...props} onChange={(value) => handleFieldChange(field.key, value)} />;
+          }
           return field.type === "textarea"
             ? <TextareaField key={field.key} {...props} />
             : <TextField key={field.key} type={field.type || "text"} {...props} />;

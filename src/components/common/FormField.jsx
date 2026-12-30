@@ -1,4 +1,5 @@
 import React from "react";
+import DateInput from "@/components/common/DateInput";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -59,6 +60,21 @@ export const TextField = React.forwardRef(function TextField(
     </Field>
   );
 });
+
+// value and onChange use "YYYY-MM-DD" text. Optional dates get a clear button.
+export function DateField({ id, label, required, error, hint, className, onTouched, ...props }) {
+  return (
+    <Field id={id} label={label} required={required} error={error} hint={hint} className={className}>
+      <DateInput
+        id={id}
+        clearable={!required}
+        onClose={onTouched}
+        {...getMessageProps(id, error, hint)}
+        {...props}
+      />
+    </Field>
+  );
+}
 
 export const TextareaField = React.forwardRef(function TextareaField(
   { id, label, required, error, hint, className, inputClassName, ...props },

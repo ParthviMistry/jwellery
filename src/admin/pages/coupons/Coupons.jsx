@@ -5,7 +5,7 @@ import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
 import ListActions from "@/components/common/ListActions";
 import FormDialog from "@/components/common/FormDialog";
-import { SelectField, TextField } from "@/components/common/FormField";
+import { DateField, SelectField, TextField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { coupons as initialCoupons } from "@/data/mockData";
@@ -169,7 +169,7 @@ export default function Coupons() {
           onChange={(e) => update("value", e.target.value)}
         />
         <TextField id="minOrder" label="Minimum order (₹)" type="number" min="0" error={errors.minOrder} value={form.minOrder} onChange={(e) => update("minOrder", e.target.value)} />
-        <TextField id="expiry" label="Expiry date" required type="date" error={errors.expiry} value={form.expiry} onChange={(e) => update("expiry", e.target.value)} />
+        <DateField id="expiry" label="Expiry date" required error={errors.expiry} value={form.expiry} onChange={(value) => update("expiry", value)} />
       </FormDialog>
 
       <DeleteDialog

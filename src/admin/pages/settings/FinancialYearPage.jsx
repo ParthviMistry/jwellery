@@ -6,9 +6,9 @@ import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
 import ListActions from "@/components/common/ListActions";
 import FormDialog from "@/components/common/FormDialog";
-import { TextField } from "@/components/common/FormField";
+import { DateField, TextField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
-import { bindField } from "@/lib/form";
+import { bindField, bindSelect } from "@/lib/form";
 import { useLoader } from "@/hooks/use-loader";
 import { useTableList } from "@/hooks/useTableList";
 import { useToast } from "@/hooks/use-toast";
@@ -260,8 +260,8 @@ const FinancialYearPage = () => {
         initialFocusRef={nameInputRef}
       >
         <TextField ref={nameInputRef} id="financial-year-name" label="Name" required className="md:col-span-2" placeholder="e.g. FY 2026-27" maxLength={100} disabled={saving} {...bindField(formik, "name")} />
-        <TextField id="financial-year-start-date" label="Start Date" required type="date" disabled={saving} {...bindField(formik, "startDate")} />
-        <TextField id="financial-year-end-date" label="End Date" required type="date" min={formik.values.startDate || undefined} disabled={saving} {...bindField(formik, "endDate")} />
+        <DateField id="financial-year-start-date" label="Start Date" required disabled={saving} {...bindSelect(formik, "startDate")} />
+        <DateField id="financial-year-end-date" label="End Date" required min={formik.values.startDate} disabled={saving} {...bindSelect(formik, "endDate")} />
       </FormDialog>
 
       <DeleteDialog

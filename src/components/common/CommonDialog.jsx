@@ -29,7 +29,12 @@ export default function CommonDialog({
   return (
     <Dialog open={openDialog} onOpenChange={handleOpenChange}>
       <DialogContent
-        className={`w-[calc(100%-2rem)] max-w-xl ${className}`}
+        // Lets an open calendar extend past the edge of a dialog that doesn't scroll.
+        className={`w-[calc(100%-2rem)] max-w-xl has-[[data-overflow-dialog]]:overflow-visible ${className}`}
+        onEscapeKeyDown={(event) => {
+          // Escape in an open calendar closes the calendar, not the dialog.
+          if (event.target.closest?.('[data-slot="popover-content"]')) event.preventDefault();
+        }}
         onOpenAutoFocus={(event) => {
           if (initialFocusRef?.current) {
             event.preventDefault();

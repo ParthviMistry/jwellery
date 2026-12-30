@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import DateInput from "@/components/common/DateInput";
 import { Field } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -125,6 +126,9 @@ export default function Settings() {
           options={field.options.map((option) => ({ value: option, label: option }))}
         />
       );
+    }
+    if (field.type === "date") {
+      return <DateInput id={id} value={values[field.id]} onChange={(value) => update(field.id, value)} className="h-10 max-md:h-11" />;
     }
     const { id: fieldId, label, uppercase, ...inputProps } = field;
     return (

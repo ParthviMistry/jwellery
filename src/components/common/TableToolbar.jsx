@@ -1,9 +1,10 @@
 import React from "react";
+import DateInput from "@/components/common/DateInput";
 import FilterSelect from "@/components/common/FilterSelect";
 import SearchField from "@/components/common/SearchField";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { formatDate } from "@/lib/utils";
 
 // "list" comes from useTableList or useServerTableList.
 //   sortOptions    [{ id, ascending, label }] adds a Sort select
@@ -33,24 +34,24 @@ export default function TableToolbar({ list, searchPlaceholder = "Search", sortO
       ))}
       {list.hasDates && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground max-md:w-full">
-          <Input
-            type="date"
-            aria-label="From date"
+          <DateInput
+            aria-label={list.from ? `From date, ${formatDate(list.from)}` : "From date"}
+            placeholder="From date"
             value={list.from}
-            max={list.to || undefined}
-            onChange={(event) => list.setFrom(event.target.value)}
+            max={list.to}
+            onChange={list.setFrom}
             disabled={disabled}
-            className="w-36 text-foreground max-md:h-11 max-md:flex-1"
+            className="w-40 px-2 text-foreground max-md:h-11 max-md:flex-1"
           />
           to
-          <Input
-            type="date"
-            aria-label="To date"
+          <DateInput
+            aria-label={list.to ? `To date, ${formatDate(list.to)}` : "To date"}
+            placeholder="To date"
             value={list.to}
-            min={list.from || undefined}
-            onChange={(event) => list.setTo(event.target.value)}
+            min={list.from}
+            onChange={list.setTo}
             disabled={disabled}
-            className="w-36 text-foreground max-md:h-11 max-md:flex-1"
+            className="w-40 px-2 text-foreground max-md:h-11 max-md:flex-1"
           />
         </div>
       )}
