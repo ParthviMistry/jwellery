@@ -10,28 +10,40 @@ import {
   Plus,
   ShoppingBag,
   Ticket,
-  Undo2,
   Users,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import KpiStrip from "@/components/common/KpiStrip";
 import PageHeader from "@/components/common/PageHeader";
-import { CategorySalesCard, SalesTrendCard } from "@/components/common/SalesCharts";
+import {
+  CategorySalesCard,
+  SalesTrendCard,
+} from "@/components/common/SalesCharts";
 import ProductThumbnail from "@/components/common/ProductThumbnail";
 import RecentTransactions from "@/components/common/RecentTransactions";
 import StockAlertList from "@/components/common/StockAlertList";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { statusStyles } from "@/data/mockData";
 import { useDashboard } from "@/hooks/useDashboard";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 const quickActions = [
   { to: "/products/new", label: "Add product", icon: Plus },
-  { to: "/transactions/purchase-master/new", label: "New purchase", icon: PackagePlus },
-  { to: "/transactions/purchase-return-master/new", label: "New purchase return", icon: Undo2 },
+  {
+    to: "/transactions/purchase-master/new",
+    label: "New purchase",
+    icon: PackagePlus,
+  },
   { to: "/inventory", label: "Check stock", icon: Boxes },
   { to: "/coupons", label: "Manage coupons", icon: Ticket },
 ];
@@ -71,13 +83,20 @@ function OrderStagesCard({ stages }) {
       <CardContent className="flex flex-1 items-end">
         <ul className="grid w-full grid-cols-4 gap-3">
           {stages.map(({ stage, count }) => (
-            <li key={stage} className="flex flex-col items-center gap-2 text-center">
+            <li
+              key={stage}
+              className="flex flex-col items-center gap-2 text-center"
+            >
               <span className="flex h-40 w-full flex-col items-center justify-end gap-1.5">
-                <span className="text-lg font-semibold tabular-nums">{count}</span>
+                <span className="text-lg font-semibold tabular-nums">
+                  {count}
+                </span>
                 <span
                   aria-hidden="true"
                   className="w-9 rounded-t bg-gold"
-                  style={{ height: `${Math.max(2, (count / highest) * 120)}px` }}
+                  style={{
+                    height: `${Math.max(2, (count / highest) * 120)}px`,
+                  }}
                 />
               </span>
               <span className="text-xs text-muted-foreground">{stage}</span>
@@ -110,30 +129,48 @@ function RecentOrdersCard({ orders }) {
         <TableBody>
           {orders.length === 0 && (
             <TableRow>
-              <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">No orders yet</TableCell>
+              <TableCell
+                colSpan={6}
+                className="py-10 text-center text-muted-foreground"
+              >
+                No orders yet
+              </TableCell>
             </TableRow>
           )}
           {orders.map((order) => (
             <TableRow key={order.id}>
               <TableCell className="whitespace-nowrap">
-                <Link to={`/orders/${order.id}`} className="font-medium text-primary hover:underline">{order.id}</Link>
+                <Link
+                  to={`/orders/${order.id}`}
+                  className="font-medium text-primary hover:underline"
+                >
+                  {order.id}
+                </Link>
               </TableCell>
               <TableCell>
                 {order.customer}
                 <span className="mt-1 block sm:hidden">
-                  <Badge variant={statusStyles[order.status]}>{order.status}</Badge>
+                  <Badge variant={statusStyles[order.status]}>
+                    {order.status}
+                  </Badge>
                 </span>
               </TableCell>
               <TableCell className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">
                 {formatDate(order.date)}
               </TableCell>
               <TableCell className="hidden md:table-cell">
-                <Badge variant={statusStyles[order.payment]}>{order.payment}</Badge>
+                <Badge variant={statusStyles[order.payment]}>
+                  {order.payment}
+                </Badge>
               </TableCell>
               <TableCell className="hidden sm:table-cell">
-                <Badge variant={statusStyles[order.status]}>{order.status}</Badge>
+                <Badge variant={statusStyles[order.status]}>
+                  {order.status}
+                </Badge>
               </TableCell>
-              <TableCell className="text-right font-medium tabular-nums">{formatCurrency(order.total)}</TableCell>
+              <TableCell className="text-right font-medium tabular-nums">
+                {formatCurrency(order.total)}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -145,20 +182,33 @@ function RecentOrdersCard({ orders }) {
 function TopProductsCard({ products }) {
   return (
     <Card>
-      <CardHeader><CardTitle>Top-selling products</CardTitle></CardHeader>
+      <CardHeader>
+        <CardTitle>Top-selling products</CardTitle>
+      </CardHeader>
       <CardContent>
         {products.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">No sales yet</p>
+          <p className="py-6 text-center text-sm text-muted-foreground">
+            No sales yet
+          </p>
         ) : (
           <ol className="divide-y divide-border">
             {products.map((product) => (
-              <li key={product.name} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+              <li
+                key={product.name}
+                className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
+              >
                 <ProductThumbnail product={product} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium">{product.name}</span>
-                  <span className="block text-xs text-muted-foreground">{product.units} sold</span>
+                  <span className="block truncate text-[13px] font-medium">
+                    {product.name}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {product.units} sold
+                  </span>
                 </span>
-                <span className="shrink-0 text-[13px] font-semibold tabular-nums">{formatCurrency(product.revenue)}</span>
+                <span className="shrink-0 text-[13px] font-semibold tabular-nums">
+                  {formatCurrency(product.revenue)}
+                </span>
               </li>
             ))}
           </ol>
@@ -186,10 +236,14 @@ export default function Dashboard() {
   } = useDashboard();
 
   const stockKnown = !stockLoading && !stockError;
-  const outOfStock = inventoryAlerts.filter((product) => product.stockQuantity <= 0).length;
+  const outOfStock = inventoryAlerts.filter(
+    (product) => product.stockQuantity <= 0,
+  ).length;
   const lowStock = inventoryAlerts.length - outOfStock;
-  const stockValue = (value) => (stockKnown ? value.toLocaleString("en-IN") : "—");
-  const stockHint = (text) => (stockLoading ? "Checking stock…" : stockError ? "Unavailable" : text);
+  const stockValue = (value) =>
+    stockKnown ? value.toLocaleString("en-IN") : "—";
+  const stockHint = (text) =>
+    stockLoading ? "Checking stock…" : stockError ? "Unavailable" : text;
 
   return (
     <div className="space-y-4">
@@ -199,10 +253,14 @@ export default function Dashboard() {
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" asChild>
-              <Link to="/products/new"><Plus /> Add product</Link>
+              <Link to="/products/new">
+                <Plus /> Add product
+              </Link>
             </Button>
             <Button asChild>
-              <Link to="/transactions/purchase-master/new"><Plus /> New purchase</Link>
+              <Link to="/transactions/purchase-master/new">
+                <Plus /> New purchase
+              </Link>
             </Button>
           </div>
         }
@@ -223,12 +281,24 @@ export default function Dashboard() {
             icon: ShoppingBag,
             ...monthlyChange(revenueTrend, "orders"),
           },
-          { label: "Active products", value: stockValue(productCount), icon: Gem, hint: stockHint("In the catalogue") },
+          {
+            label: "Active products",
+            value: stockValue(productCount),
+            icon: Gem,
+            hint: stockHint("In the catalogue"),
+          },
           {
             label: "Active customers",
             value: activeCustomers.toLocaleString("en-IN"),
             icon: Users,
-            hint: <Link to="/customers" className="font-medium text-primary hover:underline">View customers</Link>,
+            hint: (
+              <Link
+                to="/customers"
+                className="font-medium text-primary hover:underline"
+              >
+                View customers
+              </Link>
+            ),
           },
           {
             label: "Low stock",
@@ -241,7 +311,9 @@ export default function Dashboard() {
             label: "Out of stock",
             value: stockValue(outOfStock),
             icon: CircleX,
-            hint: stockHint(outOfStock > 0 ? "Needs restocking" : "Nothing sold out"),
+            hint: stockHint(
+              outOfStock > 0 ? "Needs restocking" : "Nothing sold out",
+            ),
             hintTone: stockKnown && outOfStock > 0 ? "destructive" : undefined,
           },
         ]}
@@ -259,11 +331,18 @@ export default function Dashboard() {
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle>Stock alerts</CardTitle>
             <CardLink to="/inventory">
-              {inventoryAlerts.length > 4 ? `All ${inventoryAlerts.length}` : "Inventory"}
+              {inventoryAlerts.length > 4
+                ? `All ${inventoryAlerts.length}`
+                : "Inventory"}
             </CardLink>
           </CardHeader>
           <CardContent>
-            <StockAlertList alerts={inventoryAlerts} loading={stockLoading} error={stockError} onRetry={retryStock} />
+            <StockAlertList
+              alerts={inventoryAlerts}
+              loading={stockLoading}
+              error={stockError}
+              onRetry={retryStock}
+            />
           </CardContent>
         </Card>
 
@@ -286,7 +365,9 @@ export default function Dashboard() {
       </div>
 
       <div className="grid items-start gap-4 xl:grid-cols-3">
-        <div className="min-w-0 xl:col-span-2"><RecentOrdersCard orders={recentOrders} /></div>
+        <div className="min-w-0 xl:col-span-2">
+          <RecentOrdersCard orders={recentOrders} />
+        </div>
         <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-1">
           <TopProductsCard products={topProducts} />
           <Card>
@@ -294,7 +375,9 @@ export default function Dashboard() {
               <CardTitle>Recent transactions</CardTitle>
               <CardLink to="/transactions/purchase-master">Purchases</CardLink>
             </CardHeader>
-            <CardContent><RecentTransactions /></CardContent>
+            <CardContent>
+              <RecentTransactions />
+            </CardContent>
           </Card>
         </div>
       </div>

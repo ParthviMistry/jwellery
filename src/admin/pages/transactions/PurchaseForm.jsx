@@ -1,188 +1,476 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import PurchaseItems from "@/admin/pages/transactions/PurchaseItems";
 import BackLink from "@/components/common/BackLink";
-import { SelectField, TextField, TextareaField } from "@/components/common/FormField";
+import {
+  SelectField,
+  TextField,
+  TextareaField,
+} from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select } from "@/components/ui/select";
-import { calculatePurchase, getApiError, getProducts, getPurchase, getSuppliers, savePurchase } from "@/services/purchases";
+import {
+  createPurchase,
+  getApiError,
+  getInvoiceNo,
+  getProducts,
+  getPurchase,
+  getPurchaseDetails,
+  getPurchaseTotals,
+  getSuppliers,
+  updatePurchaseBill,
+  updatePurchasePayment,
+} from "@/services/purchases";
+import { purchasePaymentMethods } from "@/utils/constant";
+import { blankLine, toMoney } from "@/utils/purchase";
 
-const today = new Date().toISOString().slice(0, 10);
-const paymentMethods = ["Zelle", "ACH", "Wire", "Cheque"];
-const blankLine = () => ({ productId: "", quantity: "1", unitPrice: "", discountMode: "percentage", discountPercentage: "0", discountAmount: "0", taxAmount: "0", remarks: "" });
+const listUrl = "/transactions/purchase-master";
+const blankBill = { supplierId: "", billNo: "", billDate: "" };
 
-function isFixedDiscount(subtotal, amount, percentage) {
-  return Number(amount) > 0 && Number(amount) !== Math.round(Number(subtotal) * Number(percentage) / 100 * 100) / 100;
+const toBillPayload = (bill) => ({
+  supplierId: Number(bill.supplierId),
+  billNo: bill.billNo.trim(),
+  billDate: bill.billDate,
+});
+
+function getBillError(bill) {
+  if (!bill.supplierId) return "Select a supplier.";
+  if (!bill.billNo.trim()) return "Enter the bill number.";
+  if (!bill.billDate) return "Enter the bill date.";
+  return "";
 }
 
-export default function PurchaseForm() {
-  const { id } = useParams();
+function getErrorBox(error) {
+  return (
+    error && (
+      <div
+        role="alert"
+        className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+      >
+        {error}
+      </div>
+    )
+  );
+}
+
+function BillFields({ invoiceNo, suppliers, bill, setBill }) {
+  const setField = (key, value) =>
+    setBill((current) => ({ ...current, [key]: value }));
+  return (
+    <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <TextField
+        id="invoice-no"
+        label="Invoice number"
+        value={invoiceNo}
+        placeholder="Generated when saved"
+        disabled
+      />
+      <SelectField
+        id="supplier"
+        label="Supplier"
+        required
+        placeholder="Select supplier"
+        options={suppliers}
+        value={bill.supplierId}
+        onChange={(value) => setField("supplierId", value)}
+      />
+      <TextField
+        id="bill-no"
+        label="Supplier bill number"
+        required
+        maxLength={100}
+        value={bill.billNo}
+        onChange={(e) => setField("billNo", e.target.value)}
+      />
+      <TextField
+        id="bill-date"
+        label="Bill date"
+        required
+        type="date"
+        value={bill.billDate}
+        onChange={(e) => setField("billDate", e.target.value)}
+      />
+    </CardContent>
+  );
+}
+
+// Step 1: create the purchase header. Its page then takes the items and payment.
+function NewPurchase() {
   const navigate = useNavigate();
-  const [suppliers, setSuppliers] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [form, setForm] = useState({ supplierId: "", invoiceNo: "", purchaseDate: today, discountMode: "percentage", discountPercentage: "0", discountAmount: "0", roundOff: "0", paidAmount: "0", paymentMethod: "", paymentDescription: "", remarks: "", details: [blankLine()] });
-  const [loading, setLoading] = useState(true);
+  const [suppliers, setSuppliers] = useState(null);
+  const [invoiceNo, setInvoiceNo] = useState("");
+  const [bill, setBill] = useState(blankBill);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    Promise.all([getSuppliers(), getProducts(), id ? getPurchase(id) : Promise.resolve(null)])
-      .then(([supplierRows, productRows, purchase]) => {
-        if (!active) return;
-        setSuppliers(supplierRows || []);
-        setProducts(productRows || []);
-        if (purchase) {
-          const lines = purchase.details.map((line) => ({
-            productId: String(line.productId),
-            quantity: String(line.quantity),
-            unitPrice: String(line.unitPrice),
-            discountMode: isFixedDiscount(line.subTotal, line.discountAmount, line.discountPercentage) ? "amount" : "percentage",
-            discountPercentage: String(line.discountPercentage || 0),
-            discountAmount: String(line.discountAmount || 0),
-            taxAmount: String(line.taxAmount || 0),
-            remarks: line.remarks || "",
-          }));
-          const net = purchase.subTotal - purchase.details.reduce((sum, line) => sum + line.discountAmount, 0);
-          setForm({
-            supplierId: String(purchase.supplierId), invoiceNo: purchase.invoiceNo || "",
-            purchaseDate: new Date(purchase.purchaseDate).toISOString().slice(0, 10),
-            discountMode: isFixedDiscount(net, purchase.discountAmount, purchase.discountPercentage) ? "amount" : "percentage",
-            discountPercentage: String(purchase.discountPercentage || 0), discountAmount: String(purchase.discountAmount || 0),
-            roundOff: String(purchase.roundOff || 0), paidAmount: String(purchase.paidAmount || 0),
-            paymentMethod: purchase.paymentMethod || "", paymentDescription: purchase.paymentDescription || "",
-            remarks: purchase.remarks || "", details: lines.length ? lines : [blankLine()],
-          });
-        }
-      })
-      .catch((requestError) => setError(getApiError(requestError)))
-      .finally(() => active && setLoading(false));
-    return () => { active = false; };
-  }, [id]);
-
-  const taxAmount = form.details.reduce((sum, line) => sum + Number(line.taxAmount || 0), 0);
-  const calculationLines = form.details.map((line) => {
-    const subtotal = Number(line.quantity || 0) * Number(line.unitPrice || 0);
-    return { ...line, discountAmount: line.discountMode === "amount" ? Number(line.discountAmount || 0) : subtotal * Number(line.discountPercentage || 0) / 100 };
-  });
-  const totals = useMemo(() => calculatePurchase(
-    calculationLines,
-    form.discountMode === "percentage" ? form.discountPercentage : 0,
-    form.discountMode === "amount" ? form.discountAmount : 0,
-    form.roundOff,
-    taxAmount,
-  ), [form, taxAmount]);
-
-  function setField(key, value) { setForm((current) => ({ ...current, [key]: value })); }
-  function setLine(index, key, value) {
-    setForm((current) => ({ ...current, details: current.details.map((line, i) => {
-      if (i !== index) return line;
-      const updated = { ...line, [key]: value };
-      if (key === "discountPercentage") { updated.discountMode = "percentage"; updated.discountAmount = "0"; }
-      if (key === "discountAmount") { updated.discountMode = "amount"; updated.discountPercentage = "0"; }
-      if (key === "productId") updated.unitPrice = String(products.find((product) => String(product.id) === value)?.unitPrice ?? "");
-      return updated;
-    }) }));
-  }
+    getSuppliers()
+      .then((rows) => active && setSuppliers(rows))
+      .catch((requestError) => active && setError(getApiError(requestError)));
+    // The server assigns a number on save if this one is missing or already used.
+    getInvoiceNo()
+      .then((number) => active && setInvoiceNo(number))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function submit(event) {
     event.preventDefault();
-    setError("");
-    if (!form.supplierId) { setError("Select a supplier."); return; }
-    if (!form.details.length || form.details.some((line) => !line.productId || Number(line.quantity) <= 0 || Number(line.unitPrice) < 0)) {
-      setError("Add at least one product and enter valid quantities and prices."); return;
-    }
-    if (totals.total < 0 || Number(form.paidAmount) > totals.total) { setError("Total must be non-negative and paid amount cannot exceed the total."); return; }
+    const invalid = getBillError(bill);
+    setError(invalid);
+    if (invalid) return;
+
     setSaving(true);
-    const payload = {
-      supplierId: Number(form.supplierId), invoiceNo: form.invoiceNo || null,
-      purchaseDate: new Date(`${form.purchaseDate}T00:00:00.000Z`).toISOString(),
-      discountPercentage: form.discountMode === "percentage" ? Number(form.discountPercentage || 0) : 0,
-      discountAmount: form.discountMode === "amount" ? Number(form.discountAmount || 0) : 0,
-      roundOff: Number(form.roundOff || 0),
-      paidAmount: Number(form.paidAmount || 0),
-      paymentMethod: form.paymentMethod || null,
-      paymentDescription: form.paymentDescription || null,
-      remarks: form.remarks || null,
-      details: form.details.map((line) => ({
-        productId: Number(line.productId), quantity: Number(line.quantity), unitPrice: Number(line.unitPrice),
-        discountPercentage: line.discountMode === "percentage" ? Number(line.discountPercentage || 0) : 0,
-        discountAmount: line.discountMode === "amount" ? Number(line.discountAmount || 0) : 0,
-        taxAmount: Number(line.taxAmount || 0), remarks: line.remarks || null,
-      })),
-    };
     try {
-      const result = await savePurchase(payload, id);
-      toast.success(id ? "Purchase updated." : "Purchase saved and stock received.");
-      navigate(`/transactions/purchase-master/${result.id}`);
+      const created = await createPurchase({
+        ...toBillPayload(bill),
+        invoiceNo: invoiceNo || null,
+      });
+      toast.success(
+        `Purchase ${created.invoiceNo} created. Now add its items.`,
+      );
+      navigate(`${listUrl}/${created.purchaseMasterId}/edit`, {
+        replace: true,
+      });
     } catch (requestError) {
       setError(getApiError(requestError));
-    } finally {
       setSaving(false);
     }
   }
 
-  if (loading) return <p className="p-6 text-sm text-muted-foreground">Loading purchase form…</p>;
+  return (
+    <>
+      <PageHeader
+        title="New Purchase"
+        subtitle="Enter the supplier's bill first. Items and payment come next."
+      />
+      {getErrorBox(error)}
+      {suppliers?.length === 0 && (
+        <p className="rounded-md bg-muted p-3 text-sm">
+          No active supplier accounts are available. Add a supplier in Admin
+          Users before recording a purchase.
+        </p>
+      )}
+      <form className="space-y-4" onSubmit={submit} noValidate>
+        <Card>
+          <CardHeader>
+            <CardTitle>Supplier bill</CardTitle>
+          </CardHeader>
+          <BillFields
+            invoiceNo={invoiceNo}
+            suppliers={(suppliers || []).map((supplier) => ({
+              value: String(supplier.id),
+              label: supplier.name,
+            }))}
+            bill={bill}
+            setBill={setBill}
+          />
+        </Card>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" asChild>
+            <Link to={listUrl}>Cancel</Link>
+          </Button>
+          <Button
+            type="submit"
+            variant="gold"
+            disabled={saving || !suppliers?.length}
+          >
+            {saving ? "Creating…" : "Continue to items"}
+          </Button>
+        </div>
+      </form>
+    </>
+  );
+}
+
+// Steps 2 and 3: items save one at a time; supplier bill and payment save together at the end.
+function EditPurchase({ id }) {
+  const navigate = useNavigate();
+  const [data, setData] = useState(null);
+  const [loadError, setLoadError] = useState("");
+  const [bill, setBill] = useState(blankBill);
+  const [savedBill, setSavedBill] = useState(blankBill);
+  const [payment, setPayment] = useState(null);
+  const [draft, setDraft] = useState({
+    purchaseDetailId: null,
+    form: blankLine,
+  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([getPurchase(id), getSuppliers(), getProducts()])
+      .then(([purchase, suppliers, products]) => {
+        if (!active) return;
+        const currentBill = {
+          supplierId: String(purchase.supplierId),
+          billNo: purchase.billNo || "",
+          billDate: purchase.billDate.slice(0, 10),
+        };
+        setBill(currentBill);
+        setSavedBill(currentBill);
+        setPayment({
+          roundOff: String(purchase.roundOff),
+          paidAmount: String(purchase.paidAmount),
+          paymentMethod: purchase.paymentMethod || "",
+          paymentDescription: purchase.paymentDescription || "",
+          remarks: purchase.remarks || "",
+        });
+        setData({
+          purchase,
+          suppliers,
+          products,
+          lines: purchase.details,
+          totals: purchase,
+        });
+      })
+      .catch(
+        (requestError) => active && setLoadError(getApiError(requestError)),
+      );
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  if (loadError) return getErrorBox(loadError);
+  if (!data)
+    return (
+      <p className="p-6 text-sm text-muted-foreground">Loading purchase…</p>
+    );
+
+  const { purchase, lines, totals, products } = data;
+  const setPaymentField = (key, value) =>
+    setPayment((current) => ({ ...current, [key]: value }));
+  const total =
+    totals.subTotal -
+    totals.discountAmount +
+    totals.taxAmount +
+    Number(payment.roundOff || 0);
+  const paidAmount = Number(payment.paidAmount || 0);
+
+  // Only active suppliers are listed. Keep this purchase's supplier selectable if it was deactivated.
+  const suppliers = data.suppliers.map((supplier) => ({
+    value: String(supplier.id),
+    label: supplier.name,
+  }));
+  if (
+    !suppliers.some((option) => option.value === String(purchase.supplierId))
+  ) {
+    suppliers.unshift({
+      value: String(purchase.supplierId),
+      label: purchase.supplierName,
+    });
+  }
+
+  async function refreshItems() {
+    setError("");
+    try {
+      const [newLines, newTotals] = await Promise.all([
+        getPurchaseDetails(id),
+        getPurchaseTotals(id),
+      ]);
+      setData((current) => ({
+        ...current,
+        lines: newLines,
+        totals: newTotals,
+      }));
+      // The server clears the round-off when the last item is deleted.
+      if (newLines.length === 0) setPaymentField("roundOff", "0");
+    } catch (requestError) {
+      setError(
+        `The item was saved, but the page couldn't be refreshed. Reload it to see the new totals. ${getApiError(requestError)}`,
+      );
+    }
+  }
+
+  function getSaveError() {
+    if (draft.purchaseDetailId || draft.form.productId)
+      return "Save or clear the item you are entering first.";
+    if (lines.length === 0) return "Add at least one item.";
+    if (total < 0) return "The total can't be negative.";
+    if (paidAmount < 0) return "The paid amount can't be negative.";
+    // Allow for floating-point error only: the server compares exact amounts.
+    if (paidAmount > total + 1e-6)
+      return "The paid amount can't be more than the total.";
+    if (paidAmount > 0 && !payment.paymentMethod)
+      return "Select a payment method for the paid amount.";
+    return getBillError(bill);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    const invalid = getSaveError();
+    setError(invalid);
+    if (invalid) return;
+
+    setSaving(true);
+    try {
+      if (Object.keys(bill).some((key) => bill[key] !== savedBill[key])) {
+        await updatePurchaseBill({
+          purchaseMasterId: Number(id),
+          ...toBillPayload(bill),
+        });
+        setSavedBill(bill);
+      }
+      await updatePurchasePayment({
+        purchaseMasterId: Number(id),
+        roundOff: Number(payment.roundOff || 0),
+        paidAmount,
+        paymentMethod: payment.paymentMethod || null,
+        paymentDescription: payment.paymentDescription.trim() || null,
+        remarks: payment.remarks.trim() || null,
+      });
+      toast.success("Purchase saved.");
+      navigate(`${listUrl}/${id}`);
+    } catch (requestError) {
+      setError(getApiError(requestError));
+      setSaving(false);
+    }
+  }
 
   return (
-    <div className="space-y-4">
-      <BackLink to="/transactions/purchase-master">Back to purchases</BackLink>
-      <PageHeader title={id ? "Edit Purchase" : "New Purchase"} subtitle="Amounts are recalculated and validated by the server before saving." />
-      {error && <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{error}</div>}
-      {suppliers.length === 0 && <p className="rounded-md bg-muted p-3 text-sm">No active supplier accounts are available. Add a supplier in Admin Users before recording a purchase.</p>}
-      {products.length === 0 && <p className="rounded-md bg-muted p-3 text-sm">No products exist yet. <Link className="underline" to="/products/new">Create a product</Link> before recording a purchase.</p>}
-      <form className="space-y-4" onSubmit={submit}>
-        <Card><CardHeader><CardTitle>Purchase information</CardTitle></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <TextField id="purchase-number" label="Purchase number" value={id ? "Generated by the server" : "Generated when saved"} disabled />
-          <SelectField id="supplier" label="Supplier" required placeholder="Select supplier" options={suppliers.map((supplier) => ({ value: String(supplier.id), label: supplier.name }))} value={form.supplierId} onChange={(value) => setField("supplierId", value)} />
-          <TextField id="invoice" label="Supplier invoice number" maxLength={100} value={form.invoiceNo} onChange={(e) => setField("invoiceNo", e.target.value)} />
-          <TextField id="purchase-date" label="Purchase date" required type="date" value={form.purchaseDate} onChange={(e) => setField("purchaseDate", e.target.value)} />
-          <TextareaField id="remarks" label="Remarks" className="sm:col-span-2" maxLength={500} value={form.remarks} onChange={(e) => setField("remarks", e.target.value)} />
-        </CardContent></Card>
-        <Card><CardHeader><div className="flex items-center justify-between"><CardTitle>Purchased items</CardTitle><Button type="button" variant="outline" size="sm" onClick={() => setForm((current) => ({ ...current, details: [...current.details, blankLine()] }))}><Plus className="mr-1 h-4 w-4" />Add item</Button></div></CardHeader>
-          <CardContent className="space-y-3">
-            {form.details.map((line, index) => {
-              const product = products.find((item) => String(item.id) === line.productId);
-              const subtotal = Number(line.quantity || 0) * Number(line.unitPrice || 0);
-              const discount = line.discountMode === "amount" ? Number(line.discountAmount || 0) : subtotal * Number(line.discountPercentage || 0) / 100;
-              return <div key={index} className="grid gap-3 rounded-md border border-border p-3 md:grid-cols-4 lg:grid-cols-8">
-                <SelectField id={`purchase-line-product-${index}`} label="Product" required className="md:col-span-2" placeholder="Select product" options={products.map((item) => ({ value: String(item.id), label: `${item.name} · ${item.sku}` }))} value={line.productId} onChange={(value) => setLine(index, "productId", value)} />
-                <TextField id={`purchase-line-quantity-${index}`} label="Quantity" type="number" min="0.001" step="0.001" value={line.quantity} onChange={(e) => setLine(index, "quantity", e.target.value)} />
-                <TextField id={`purchase-line-unitPrice-${index}`} label="Unit price" type="number" min="0" step="0.01" value={line.unitPrice} onChange={(e) => setLine(index, "unitPrice", e.target.value)} />
-                <TextField id={`purchase-line-discountPercentage-${index}`} label={`Discount %${line.discountMode === "percentage" ? " (active)" : ""}`} type="number" min="0" max="100" step="0.01" value={line.discountPercentage} onChange={(e) => setLine(index, "discountPercentage", e.target.value)} />
-                <TextField id={`purchase-line-discountAmount-${index}`} label={`Discount amount${line.discountMode === "amount" ? " (active)" : ""}`} type="number" min="0" step="0.01" value={line.discountAmount} onChange={(e) => setLine(index, "discountAmount", e.target.value)} />
-                <TextField id={`purchase-line-taxAmount-${index}`} label="Tax amount" type="number" min="0" step="0.01" value={line.taxAmount} onChange={(e) => setLine(index, "taxAmount", e.target.value)} />
-                <div className="flex items-end justify-between md:col-span-4 lg:col-span-8">
-                  <p className="text-sm text-muted-foreground">{product?.sku || "Select a product"} · Subtotal {subtotal.toFixed(2)} · Discount {discount.toFixed(2)} · Line total {(subtotal - discount + Number(line.taxAmount || 0)).toFixed(2)}</p>
-                  <Button type="button" variant="ghost" size="icon" aria-label="Remove item" disabled={form.details.length === 1} onClick={() => setForm((current) => ({ ...current, details: current.details.filter((_, i) => i !== index) }))}><Trash2 className="h-4 w-4" /></Button>
-                </div>
-                <TextField id={`purchase-line-remarks-${index}`} label="Line remarks" className="md:col-span-4 lg:col-span-8" maxLength={500} value={line.remarks} onChange={(e) => setLine(index, "remarks", e.target.value)} />
-              </div>;
-            })}
-          </CardContent>
-        </Card>
+    <>
+      <PageHeader
+        title={`Purchase ${purchase.invoiceNo || id}`}
+        subtitle="Items are saved as you add them. Supplier bill and payment are saved with Save purchase."
+      />
+      {products.length === 0 && (
+        <p className="rounded-md bg-muted p-3 text-sm">
+          No active products are available.{" "}
+          <Link className="underline" to="/products/new">
+            Create a product
+          </Link>{" "}
+          to add items.
+        </p>
+      )}
+      <Card>
+        <CardHeader>
+          <CardTitle>Supplier bill</CardTitle>
+        </CardHeader>
+        <BillFields
+          invoiceNo={purchase.invoiceNo || ""}
+          suppliers={suppliers}
+          bill={bill}
+          setBill={setBill}
+        />
+      </Card>
+
+      <PurchaseItems
+        purchaseMasterId={Number(id)}
+        lines={lines}
+        products={products}
+        draft={draft}
+        setDraft={setDraft}
+        onChanged={refreshItems}
+        disabled={saving}
+      />
+
+      <form className="space-y-4" onSubmit={submit} noValidate>
         <div className="grid gap-4 lg:grid-cols-2">
-          <Card><CardHeader><CardTitle>Payment</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2">
-            <TextField id="paid" label="Paid amount" type="number" min="0" step="0.01" value={form.paidAmount} onChange={(e) => setField("paidAmount", e.target.value)} />
-            <SelectField id="payment-method" label="Payment method" emptyLabel="Not recorded" options={paymentMethods} value={form.paymentMethod} onChange={(value) => setField("paymentMethod", value)} />
-            <TextareaField id="payment-reference" label="Payment description / reference" className="sm:col-span-2" maxLength={500} placeholder="Transaction reference, cheque number, bank note…" value={form.paymentDescription} onChange={(e) => setField("paymentDescription", e.target.value)} />
-          </CardContent></Card>
-          <Card><CardHeader><CardTitle>Bill summary</CardTitle></CardHeader><CardContent className="space-y-3">
-            <SelectField id="discount-mode" label="Overall discount" emptyLabel={null} options={[{ value: "percentage", label: "Percentage" }, { value: "amount", label: "Fixed amount" }]} value={form.discountMode} onChange={(value) => setForm((current) => ({ ...current, discountMode: value, discountPercentage: value === "percentage" ? current.discountPercentage : "0", discountAmount: value === "amount" ? current.discountAmount : "0" }))} />
-            <div className="grid grid-cols-2 gap-3"><TextField id="overall-discount" label={form.discountMode === "percentage" ? "Discount %" : "Discount amount"} type="number" min="0" step="0.01" max={form.discountMode === "percentage" ? 100 : undefined} value={form.discountMode === "percentage" ? form.discountPercentage : form.discountAmount} onChange={(e) => setForm((current) => ({ ...current, [current.discountMode === "percentage" ? "discountPercentage" : "discountAmount"]: e.target.value }))} />
-              <TextField id="roundoff" label="Round-off (+/-)" type="number" step="0.01" value={form.roundOff} onChange={(e) => setField("roundOff", e.target.value)} /></div>
-            <Summary label="Subtotal" value={totals.subtotal} /><Summary label="Product discounts" value={-totals.lineDiscounts} /><Summary label="Overall discount" value={-totals.overallDiscount} /><Summary label="Tax" value={totals.tax} /><Summary label="Round-off" value={totals.roundOff} /><Summary label="Final total" value={totals.total} strong />
-          </CardContent></Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Payment</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-3 sm:grid-cols-2">
+              <TextField
+                id="paid"
+                label="Paid amount"
+                type="number"
+                min="0"
+                step="0.01"
+                value={payment.paidAmount}
+                onChange={(e) => setPaymentField("paidAmount", e.target.value)}
+              />
+              <SelectField
+                id="payment-method"
+                label="Payment method"
+                required={paidAmount > 0}
+                placeholder="Select method"
+                emptyLabel="Not recorded"
+                options={purchasePaymentMethods}
+                value={payment.paymentMethod}
+                onChange={(value) => setPaymentField("paymentMethod", value)}
+              />
+              <TextareaField
+                id="payment-reference"
+                label="Payment description / reference"
+                className="sm:col-span-2"
+                maxLength={500}
+                placeholder="Transaction reference, cheque number, bank note…"
+                value={payment.paymentDescription}
+                onChange={(e) =>
+                  setPaymentField("paymentDescription", e.target.value)
+                }
+              />
+              <TextareaField
+                id="remarks"
+                label="Remarks"
+                className="sm:col-span-2"
+                maxLength={500}
+                value={payment.remarks}
+                onChange={(e) => setPaymentField("remarks", e.target.value)}
+              />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Bill summary</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <TextField
+                id="roundoff"
+                label="Round-off (+/-)"
+                type="number"
+                step="0.01"
+                value={payment.roundOff}
+                onChange={(e) => setPaymentField("roundOff", e.target.value)}
+              />
+              <Summary label="Subtotal" value={totals.subTotal} />
+              <Summary label="Discount" value={-totals.discountAmount} />
+              <Summary label="Tax" value={totals.taxAmount} />
+              <Summary label="Round-off" value={payment.roundOff} />
+              <Summary label="Final total" value={total} strong />
+              <Summary label="Balance due" value={total - paidAmount} />
+            </CardContent>
+          </Card>
         </div>
-        <div className="flex justify-end gap-2"><Button type="button" variant="outline" asChild><Link to="/transactions/purchase-master">Cancel</Link></Button><Button type="submit" variant="gold" disabled={saving || suppliers.length === 0 || products.length === 0}>{saving ? "Saving…" : id ? "Update purchase" : "Save purchase"}</Button></div>
+        {getErrorBox(error)}
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" asChild>
+            <Link to={listUrl}>Close</Link>
+          </Button>
+          <Button type="submit" variant="gold" disabled={saving}>
+            {saving ? "Saving…" : "Save purchase"}
+          </Button>
+        </div>
       </form>
-    </div>
+    </>
   );
 }
 
 function Summary({ label, value, strong = false }) {
-  return <div className={`flex justify-between border-t border-border pt-2 ${strong ? "text-base font-semibold" : "text-sm"}`}><span>{label}</span><span>{Number(value).toFixed(2)}</span></div>;
+  return (
+    <div
+      className={`flex justify-between border-t border-border pt-2 tabular-nums ${strong ? "text-base font-semibold" : "text-sm"}`}
+    >
+      <span>{label}</span>
+      <span>{toMoney(value)}</span>
+    </div>
+  );
+}
+
+export default function PurchaseForm() {
+  const { id } = useParams();
+  return (
+    <div className="space-y-4">
+      <BackLink to={listUrl}>Back to purchases</BackLink>
+      {id ? <EditPurchase key={id} id={id} /> : <NewPurchase />}
+    </div>
+  );
 }

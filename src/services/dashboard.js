@@ -1,9 +1,4 @@
-import {
-  fetchAllPages,
-  getProducts,
-  getPurchaseReturns,
-  getPurchases,
-} from "@/services/purchases";
+import { getProducts, getPurchases } from "@/services/purchases";
 import { orders, revenueTrend, categorySales } from "@/data/mockData";
 
 // Sales figures only. Stock comes from getInventoryAlerts, so a product API failure can't blank these.
@@ -59,38 +54,25 @@ export function getTopProducts(limit = 4) {
 
 export const TRANSACTION_DAYS = 90;
 
-// Latest supplier purchases and returns. The API doesn't promise an order, so sort here.
+// Latest supplier purchases. The API lists the newest first.
 export async function getRecentTransactions(limit = 4) {
   const start = new Date();
   start.setDate(start.getDate() - TRANSACTION_DAYS);
-  const params = { from: start.toISOString().slice(0, 10) };
-  const [purchases, returns] = await Promise.all([
-    fetchAllPages(getPurchases, params),
-    fetchAllPages(getPurchaseReturns, params),
-  ]);
+  const { items } = await getPurchases({
+    from: start.toISOString().slice(0, 10),
+    pageNumber: 1,
+    pageSize: limit,
+  });
 
-  return [
-    ...purchases.map((row) => ({
-      id: `purchase-${row.id}`,
-      type: "Purchase",
-      number: row.purchaseNo,
-      party: row.supplierName,
-      date: row.purchaseDate,
-      amount: row.totalAmount,
-      to: `/transactions/purchase-master/${row.id}`,
-    })),
-    ...returns.map((row) => ({
-      id: `return-${row.id}`,
-      type: "Return",
-      number: row.purchaseReturnNo,
-      party: row.supplierName,
-      date: row.returnDate,
-      amount: row.totalAmount,
-      to: `/transactions/purchase-return-master/${row.id}`,
-    })),
-  ]
-    .sort((a, b) => new Date(b.date) - new Date(a.date))
-    .slice(0, limit);
+  return items.map((row) => ({
+    id: `purchase-${row.purchaseMasterId}`,
+    type: "Purchase",
+    number: row.invoiceNo,
+    party: row.supplierName,
+    date: row.purchaseDate,
+    amount: row.totalAmount,
+    to: `/transactions/purchase-master/${row.purchaseMasterId}`,
+  }));
 }
 
 const orderStages = ["Pending", "Processing", "Shipped", "Delivered"];

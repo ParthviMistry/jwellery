@@ -34,10 +34,24 @@ export async function fetchAllPages(fetchPage, params = {}) {
   return rows;
 }
 
-export async function getPurchases(params = {}) {
+// Midnight of a "YYYY-MM-DD" day with the browser's offset, so the server filters on the user's own day.
+function toLocalMidnight(day) {
+  if (!day) return undefined;
+  const date = day.slice(0, 10);
+  const offset = -new Date(`${date}T00:00:00`).getTimezoneOffset();
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${date}T00:00:00${offset < 0 ? "-" : "+"}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`;
+}
+
+// Purchase headers, newest first. "from" and "to" are the first and last purchase day to include.
+export async function getPurchases({ from, to, ...params } = {}) {
   try {
-    const response = await apiClient.get("/Purchase/GetPurchases", {
-      params,
+    const response = await apiClient.get("/Purchase/getPurchaseMaster", {
+      params: {
+        ...params,
+        fromDate: toLocalMidnight(from),
+        toDate: toLocalMidnight(to),
+      },
     });
     return checkApiResponse(response);
   } catch (error) {
@@ -46,38 +60,148 @@ export async function getPurchases(params = {}) {
   }
 }
 
-export async function getPurchase(id) {
+export async function getPurchaseDetails(purchaseMasterId) {
   try {
-    const response = await apiClient.get(`/Purchase/GetPurchaseById/${id}`);
+    const response = await apiClient.get(
+      `/Purchase/getPurchaseDetails/${purchaseMasterId}`,
+    );
     return checkApiResponse(response);
   } catch (error) {
-    console.error("Error fetching purchase by ID:", error);
+    console.error("Error fetching purchase details:", error);
     return checkApiResponse(error);
   }
 }
 
-export async function savePurchase(payload, id) {
+// One purchase with its lines. The API has no endpoint for a single header, so look for it in the list.
+export async function getPurchase(purchaseMasterId) {
+  const details = await getPurchaseDetails(purchaseMasterId);
+  let page;
+  let pageNumber = 1;
+  do {
+    page = await getPurchases({ pageNumber, pageSize: FULL_LIST_PAGE_SIZE });
+    const purchase = page.items.find(
+      (item) => item.purchaseMasterId === Number(purchaseMasterId),
+    );
+    if (purchase) return { ...purchase, details };
+    pageNumber += 1;
+  } while (pageNumber <= page.totalPages);
+  throw new Error("Purchase was not found.");
+}
+
+export async function getPurchaseTotals(purchaseMasterId) {
   try {
-    const response = id
-      ? await apiClient.put(`/Purchase/UpdatePurchase/${id}`, payload)
-      : await apiClient.post("/Purchase/AddPurchase", payload);
+    const response = await apiClient.get(
+      `/Purchase/getPurchaseTotals/${purchaseMasterId}`,
+    );
     return checkApiResponse(response);
   } catch (error) {
-    console.error("Error saving purchase:", error);
+    console.error("Error fetching purchase totals:", error);
     return checkApiResponse(error);
   }
 }
 
-export async function deletePurchase(id) {
+export async function getInvoiceNo() {
   try {
-    // Returns 204 with no body, so there is no response to check.
-    await apiClient.delete(`/Purchase/DeletePurchase/${id}`);
+    const response = await apiClient.get("/Purchase/getInvoiceNo");
+    return checkApiResponse(response).invoiceNo;
+  } catch (error) {
+    console.error("Error fetching invoice number:", error);
+    return checkApiResponse(error);
+  }
+}
+
+// Creates the header only. Returns { purchaseMasterId, invoiceNo }.
+export async function createPurchase(payload) {
+  try {
+    const response = await apiClient.post(
+      "/Purchase/purchaseMasterInsert",
+      payload,
+    );
+    return checkApiResponse(response);
+  } catch (error) {
+    console.error("Error creating purchase:", error);
+    return checkApiResponse(error);
+  }
+}
+
+export async function updatePurchaseBill(payload) {
+  try {
+    const response = await apiClient.put(
+      "/Purchase/purchaseSupplierBillUpdate",
+      payload,
+    );
+    return checkApiResponse(response);
+  } catch (error) {
+    console.error("Error updating supplier and bill details:", error);
+    return checkApiResponse(error);
+  }
+}
+
+// Saves payment details, round-off and remarks. Returns the new totals.
+export async function updatePurchasePayment(payload) {
+  try {
+    const response = await apiClient.put(
+      "/Purchase/purchaseMasterUpdate",
+      payload,
+    );
+    return checkApiResponse(response);
+  } catch (error) {
+    console.error("Error updating purchase payment:", error);
+    return checkApiResponse(error);
+  }
+}
+
+export async function deletePurchase(purchaseMasterId) {
+  try {
+    const response = await apiClient.delete(
+      `/Purchase/purchaseMasterDelete/${purchaseMasterId}`,
+    );
+    return checkApiResponse(response);
   } catch (error) {
     console.error("Error deleting purchase:", error);
     return checkApiResponse(error);
   }
 }
 
+export async function addPurchaseLine(payload) {
+  try {
+    const response = await apiClient.post(
+      "/Purchase/purchaseDetailInsert",
+      payload,
+    );
+    return checkApiResponse(response);
+  } catch (error) {
+    console.error("Error adding purchase line:", error);
+    return checkApiResponse(error);
+  }
+}
+
+export async function updatePurchaseLine(payload) {
+  try {
+    const response = await apiClient.put(
+      "/Purchase/purchaseDetailUpdate",
+      payload,
+    );
+    return checkApiResponse(response);
+  } catch (error) {
+    console.error("Error updating purchase line:", error);
+    return checkApiResponse(error);
+  }
+}
+
+export async function deletePurchaseLine(purchaseDetailId) {
+  try {
+    const response = await apiClient.delete(
+      `/Purchase/purchaseDetailDelete/${purchaseDetailId}`,
+    );
+    return checkApiResponse(response);
+  } catch (error) {
+    console.error("Error deleting purchase line:", error);
+    return checkApiResponse(error);
+  }
+}
+
+// The backend has no purchase return endpoints at the moment, so no screen links to these.
 export async function getPurchaseReturns(params = {}) {
   try {
     const response = await apiClient.get("/PurchaseReturn/GetPurchaseReturns", {
@@ -191,45 +315,4 @@ export async function deleteProduct(id) {
     console.error("Error deleting product:", error);
     return checkApiResponse(error);
   }
-}
-
-export function money(value) {
-  return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
-}
-
-export function calculatePurchase(
-  lines,
-  discountPercentage,
-  discountAmount,
-  roundOff,
-  taxAmount,
-) {
-  const subtotal = money(
-    lines.reduce(
-      (sum, line) =>
-        sum + Number(line.quantity || 0) * Number(line.unitPrice || 0),
-      0,
-    ),
-  );
-  const lineDiscounts = money(
-    lines.reduce((sum, line) => sum + Number(line.discountAmount || 0), 0),
-  );
-  const afterLineDiscount = money(subtotal - lineDiscounts);
-  const overallDiscount =
-    Number(discountAmount) > 0
-      ? money(discountAmount)
-      : money((afterLineDiscount * Number(discountPercentage || 0)) / 100);
-  return {
-    subtotal,
-    lineDiscounts,
-    overallDiscount,
-    tax: money(taxAmount || 0),
-    roundOff: money(roundOff || 0),
-    total: money(
-      afterLineDiscount -
-        overallDiscount +
-        Number(taxAmount || 0) +
-        Number(roundOff || 0),
-    ),
-  };
 }

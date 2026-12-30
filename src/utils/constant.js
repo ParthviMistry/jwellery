@@ -12,16 +12,37 @@ export const statusFilter = {
   options: ["Active", "Inactive"],
 };
 
-export const tierVariants = { Platinum: "gold", Gold: "gold", Silver: "secondary", New: "outline" };
+export const tierVariants = {
+  Platinum: "gold",
+  Gold: "gold",
+  Silver: "secondary",
+  New: "outline",
+};
 
-export const paymentVariants = { Paid: "success", Partial: "warning", Unpaid: "destructive" };
+export const purchasePaymentMethods = ["Zelle", "ACH", "Wire", "Cheque"];
 
+export const paymentVariants = {
+  Paid: "success",
+  Partial: "warning",
+  Unpaid: "destructive",
+  "No amount": "secondary",
+};
+
+// The API stores exact totals, so less than one cent left over counts as paid.
+export function getPurchaseDue(purchase) {
+  const due = purchase.totalAmount - purchase.paidAmount;
+  return due < 0.01 ? 0 : due;
+}
+
+// A purchase has no amount until its first item is added.
 export function getPaymentStatus(purchase) {
-  if (purchase.paidAmount >= purchase.totalAmount) return "Paid";
+  if (purchase.totalAmount === 0) return "No amount";
+  if (getPurchaseDue(purchase) === 0) return "Paid";
   return purchase.paidAmount > 0 ? "Partial" : "Unpaid";
 }
 
-export const getAvailability = (stone) => (stone.isAvailable ? "Available" : "Unavailable");
+export const getAvailability = (stone) =>
+  stone.isAvailable ? "Available" : "Unavailable";
 
 export const stoneEnumOptions = {
   colorType: ["White", "Fancy"],
@@ -197,10 +218,7 @@ export const shapeColumns = [
   {
     id: "createdAt",
     name: "Created Date",
-    render: (shape) =>
-      shape.createdAt
-        ? formatDate(shape.createdAt)
-        : "—",
+    render: (shape) => (shape.createdAt ? formatDate(shape.createdAt) : "—"),
   },
 ];
 
@@ -226,15 +244,16 @@ export const stoneColumns = [
     name: "Availability",
     value: getAvailability,
     render: (stone) =>
-      React.createElement(Badge, { variant: stone.isAvailable ? "success" : "secondary" }, getAvailability(stone)),
+      React.createElement(
+        Badge,
+        { variant: stone.isAvailable ? "success" : "secondary" },
+        getAvailability(stone),
+      ),
   },
   {
     id: "createdAt",
     name: "Created Date",
-    render: (stone) =>
-      stone.createdAt
-        ? formatDate(stone.createdAt)
-        : "—",
+    render: (stone) => (stone.createdAt ? formatDate(stone.createdAt) : "—"),
   },
 ];
 
@@ -245,17 +264,13 @@ export const financialYearColumns = [
     id: "startDate",
     name: "Start Date",
     render: (financialYear) =>
-      financialYear.startDate
-        ? formatDate(financialYear.startDate)
-        : "—",
+      financialYear.startDate ? formatDate(financialYear.startDate) : "—",
   },
   {
     id: "endDate",
     name: "End Date",
     render: (financialYear) =>
-      financialYear.endDate
-        ? formatDate(financialYear.endDate)
-        : "—",
+      financialYear.endDate ? formatDate(financialYear.endDate) : "—",
   },
   {
     id: "isActive",
@@ -282,9 +297,6 @@ export const adminUserColumns = [
   {
     id: "createdAt",
     name: "Created Date",
-    render: (user) =>
-      user.createdAt
-        ? formatDate(user.createdAt)
-        : "—",
+    render: (user) => (user.createdAt ? formatDate(user.createdAt) : "—"),
   },
 ];
