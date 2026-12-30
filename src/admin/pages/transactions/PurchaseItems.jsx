@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useFormik } from "formik";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import DeleteDialog from "@/components/common/DeleteDialog";
@@ -14,6 +15,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  bindField,
+  bindSelect,
+  focusFirstError,
+  showErrorsOnSubmit,
+} from "@/lib/form";
+import {
   addPurchaseLine,
   deletePurchaseLine,
   getApiError,
@@ -22,10 +29,10 @@ import {
 import {
   blankLine,
   getLineAmounts,
-  getLineError,
   toLineForm,
   toLinePayload,
   toMoney,
+  validateLine,
 } from "@/utils/purchase";
 
 const discountTypes = [
@@ -38,24 +45,34 @@ const amountClass =
   "bg-muted font-medium tabular-nums disabled:cursor-default disabled:opacity-100";
 
 // Each item is saved as soon as it is added, changed or deleted.
-//   draft, setDraft  the item being entered: { purchaseDetailId, form }, with no ID for a new item
-//   onChanged        reloads the items and totals after a save
+//   onEntryChange  called with true while an item is being entered or edited but isn't saved yet
+//   onChanged      reloads the items and totals after a save
 export default function PurchaseItems({
   purchaseMasterId,
   lines,
   products,
-  draft,
-  setDraft,
+  onEntryChange,
   onChanged,
   disabled,
 }) {
+  const [purchaseDetailId, setPurchaseDetailId] = useState(null); // The saved item being edited
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
-  const { purchaseDetailId, form } = draft;
+  const lineForm = showErrorsOnSubmit(
+    useFormik({
+      initialValues: blankLine,
+      validate: validateLine,
+      onSubmit: saveLine,
+    }),
+  );
+  const form = lineForm.values;
+  const isEntering = Boolean(purchaseDetailId || form.productId);
+  useEffect(() => onEntryChange(isEntering), [isEntering, onEntryChange]);
+
   const editedLine = lines.find(
     (line) => line.purchaseDetailId === purchaseDetailId,
   );
@@ -78,43 +95,38 @@ export default function PurchaseItems({
     });
   }
 
-  function setField(key, value) {
-    setDraft((current) => ({
-      ...current,
-      form: { ...current.form, [key]: value },
-    }));
-  }
-
   function selectProduct(value) {
     const product = products.find((item) => String(item.id) === value);
-    setDraft((current) => ({
-      ...current,
-      form: {
-        ...current.form,
-        productId: value,
-        unitPrice: String(product?.unitPrice ?? current.form.unitPrice),
-      },
-    }));
+    lineForm.setValues({
+      ...form,
+      productId: value,
+      unitPrice: String(product?.unitPrice ?? form.unitPrice),
+    });
   }
 
-  function resetDraft() {
+  function startEntry(line = null) {
     setError("");
-    setDraft({ purchaseDetailId: null, form: blankLine });
+    setPurchaseDetailId(line?.purchaseDetailId ?? null);
+    lineForm.resetForm({ values: line ? toLineForm(line) : blankLine });
   }
 
-  async function saveLine(event) {
-    event.preventDefault();
-    const invalid = getLineError(form);
-    setError(invalid);
-    if (invalid) return;
+  function submit(event) {
+    setError("");
+    lineForm.handleSubmit(event);
+    focusFirstError(event.currentTarget);
+  }
 
+  async function saveLine(values) {
     setSaving(true);
     try {
       if (purchaseDetailId)
-        await updatePurchaseLine({ purchaseDetailId, ...toLinePayload(form) });
-      else await addPurchaseLine({ purchaseMasterId, ...toLinePayload(form) });
+        await updatePurchaseLine({
+          purchaseDetailId,
+          ...toLinePayload(values),
+        });
+      else await addPurchaseLine({ purchaseMasterId, ...toLinePayload(values) });
       toast.success(purchaseDetailId ? "Item updated." : "Item added.");
-      resetDraft();
+      startEntry();
       await onChanged();
     } catch (requestError) {
       setError(getApiError(requestError));
@@ -129,7 +141,7 @@ export default function PurchaseItems({
     try {
       await deletePurchaseLine(toDelete.purchaseDetailId);
       toast.success("Item deleted.");
-      if (toDelete.purchaseDetailId === purchaseDetailId) resetDraft();
+      if (toDelete.purchaseDetailId === purchaseDetailId) startEntry();
       setToDelete(null);
       await onChanged();
     } catch (requestError) {
@@ -146,7 +158,7 @@ export default function PurchaseItems({
       </CardHeader>
       <CardContent className="space-y-4">
         <form
-          onSubmit={saveLine}
+          onSubmit={submit}
           noValidate
           className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-2 lg:grid-cols-4"
         >
@@ -157,7 +169,7 @@ export default function PurchaseItems({
             className="sm:col-span-2"
             placeholder="Select product"
             options={productOptions}
-            value={form.productId}
+            {...bindSelect(lineForm, "productId")}
             onChange={selectProduct}
           />
           <TextField
@@ -167,8 +179,7 @@ export default function PurchaseItems({
             type="number"
             min="0.001"
             step="0.001"
-            value={form.quantity}
-            onChange={(e) => setField("quantity", e.target.value)}
+            {...bindField(lineForm, "quantity")}
           />
           <TextField
             id="line-price"
@@ -177,16 +188,14 @@ export default function PurchaseItems({
             type="number"
             min="0"
             step="0.01"
-            value={form.unitPrice}
-            onChange={(e) => setField("unitPrice", e.target.value)}
+            {...bindField(lineForm, "unitPrice")}
           />
           <SelectField
             id="line-discount-type"
             label="Discount type"
             emptyLabel={null}
             options={discountTypes}
-            value={form.discountType}
-            onChange={(value) => setField("discountType", value)}
+            {...bindSelect(lineForm, "discountType")}
           />
           <TextField
             id="line-discount"
@@ -198,8 +207,7 @@ export default function PurchaseItems({
             type="number"
             min="0"
             step="0.01"
-            value={form.discount}
-            onChange={(e) => setField("discount", e.target.value)}
+            {...bindField(lineForm, "discount")}
           />
           <TextField
             id="line-tax"
@@ -207,15 +215,13 @@ export default function PurchaseItems({
             type="number"
             min="0"
             step="0.01"
-            value={form.taxAmount}
-            onChange={(e) => setField("taxAmount", e.target.value)}
+            {...bindField(lineForm, "taxAmount")}
           />
           <TextField
             id="line-remarks"
             label="Item remarks"
             maxLength={500}
-            value={form.remarks}
-            onChange={(e) => setField("remarks", e.target.value)}
+            {...bindField(lineForm, "remarks")}
           />
           <TextField
             id="line-subtotal"
@@ -239,12 +245,12 @@ export default function PurchaseItems({
             disabled
           />
           <div className="flex flex-wrap items-end gap-2">
-            {(purchaseDetailId || form.productId) && (
+            {isEntering && (
               <Button
                 type="button"
                 variant="outline"
                 className="flex-1 px-2"
-                onClick={resetDraft}
+                onClick={() => startEntry()}
                 disabled={saving}
               >
                 {purchaseDetailId ? "Cancel" : "Clear"}
@@ -335,13 +341,7 @@ export default function PurchaseItems({
                       size="icon"
                       aria-label={`Edit ${line.productName}`}
                       disabled={saving || disabled}
-                      onClick={() => {
-                        setError("");
-                        setDraft({
-                          purchaseDetailId: line.purchaseDetailId,
-                          form: toLineForm(line),
-                        });
-                      }}
+                      onClick={() => startEntry(line)}
                     >
                       <Pencil />
                     </Button>

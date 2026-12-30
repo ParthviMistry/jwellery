@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useFormik } from "formik";
 import { Pencil } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -14,6 +15,13 @@ import PageHeader from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
+  bindField,
+  bindSelect,
+  focusFirstError,
+  hasErrors,
+  showErrorsOnSubmit,
+} from "@/lib/form";
+import {
   createPurchase,
   getApiError,
   getInvoiceNo,
@@ -26,23 +34,21 @@ import {
   updatePurchasePayment,
 } from "@/services/purchases";
 import { purchasePaymentMethods } from "@/utils/constant";
-import { blankLine, toMoney } from "@/utils/purchase";
+import {
+  blankBill,
+  blankPayment,
+  toMoney,
+  validateBill,
+  validatePayment,
+} from "@/utils/purchase";
 
 const listUrl = "/transactions/purchase-master";
-const blankBill = { supplierId: "", billNo: "", billDate: "" };
 
 const toBillPayload = (bill) => ({
   supplierId: Number(bill.supplierId),
   billNo: bill.billNo.trim(),
   billDate: bill.billDate,
 });
-
-function getBillError(bill) {
-  if (!bill.supplierId) return "Select a supplier.";
-  if (!bill.billNo.trim()) return "Enter the bill number.";
-  if (!bill.billDate) return "Enter the bill date.";
-  return "";
-}
 
 function getErrorBox(error) {
   return (
@@ -57,9 +63,7 @@ function getErrorBox(error) {
   );
 }
 
-function BillFields({ invoiceNo, suppliers, bill, setBill, disabled }) {
-  const setField = (key, value) =>
-    setBill((current) => ({ ...current, [key]: value }));
+function BillFields({ invoiceNo, suppliers, form, disabled }) {
   return (
     <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <TextField
@@ -76,8 +80,7 @@ function BillFields({ invoiceNo, suppliers, bill, setBill, disabled }) {
         placeholder="Select supplier"
         options={suppliers}
         disabled={disabled}
-        value={bill.supplierId}
-        onChange={(value) => setField("supplierId", value)}
+        {...bindSelect(form, "supplierId")}
       />
       <TextField
         id="bill-no"
@@ -85,16 +88,14 @@ function BillFields({ invoiceNo, suppliers, bill, setBill, disabled }) {
         required
         maxLength={100}
         disabled={disabled}
-        value={bill.billNo}
-        onChange={(e) => setField("billNo", e.target.value)}
+        {...bindField(form, "billNo")}
       />
       <DateField
         id="bill-date"
         label="Bill date"
         required
         disabled={disabled}
-        value={bill.billDate}
-        onChange={(value) => setField("billDate", value)}
+        {...bindSelect(form, "billDate")}
       />
     </CardContent>
   );
@@ -105,9 +106,15 @@ function NewPurchase() {
   const navigate = useNavigate();
   const [suppliers, setSuppliers] = useState(null);
   const [invoiceNo, setInvoiceNo] = useState("");
-  const [bill, setBill] = useState(blankBill);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const billForm = showErrorsOnSubmit(
+    useFormik({
+      initialValues: blankBill,
+      validate: validateBill,
+      onSubmit: create,
+    }),
+  );
 
   useEffect(() => {
     let active = true;
@@ -123,12 +130,13 @@ function NewPurchase() {
     };
   }, []);
 
-  async function submit(event) {
-    event.preventDefault();
-    const invalid = getBillError(bill);
-    setError(invalid);
-    if (invalid) return;
+  function submit(event) {
+    setError("");
+    billForm.handleSubmit(event);
+    focusFirstError(event.currentTarget);
+  }
 
+  async function create(bill) {
     setSaving(true);
     try {
       const created = await createPurchase({
@@ -171,8 +179,7 @@ function NewPurchase() {
               value: String(supplier.id),
               label: supplier.name,
             }))}
-            bill={bill}
-            setBill={setBill}
+            form={billForm}
           />
         </Card>
         <div className="flex justify-end gap-2">
@@ -198,18 +205,40 @@ function EditPurchase({ id }) {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState("");
-  const [bill, setBill] = useState(blankBill);
-  const [savedBill, setSavedBill] = useState(blankBill);
   const [billLocked, setBillLocked] = useState(true);
   const [billSaving, setBillSaving] = useState(false);
   const [billError, setBillError] = useState("");
-  const [payment, setPayment] = useState(null);
-  const [draft, setDraft] = useState({
-    purchaseDetailId: null,
-    form: blankLine,
-  });
+  const [enteringItem, setEnteringItem] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  const totals = data?.totals;
+  const getTotal = (roundOff) =>
+    totals
+      ? totals.subTotal -
+        totals.discountAmount +
+        totals.taxAmount +
+        Number(roundOff || 0)
+      : 0;
+  const billForm = showErrorsOnSubmit(
+    useFormik({
+      initialValues: blankBill,
+      validate: validateBill,
+      onSubmit: updateBill,
+    }),
+  );
+  const paymentForm = showErrorsOnSubmit(
+    useFormik({
+      initialValues: blankPayment,
+      validate: (values) => validatePayment(values, getTotal(values.roundOff)),
+      onSubmit: savePurchase,
+    }),
+  );
+
+  // The payment is checked against the total, which changes with the items.
+  useEffect(() => {
+    if (totals) paymentForm.validateForm();
+  }, [totals]);
 
   useEffect(() => {
     let active = true;
@@ -221,16 +250,17 @@ function EditPurchase({ id }) {
           billNo: purchase.billNo || "",
           billDate: purchase.billDate.slice(0, 10),
         };
-        setBill(currentBill);
-        setSavedBill(currentBill);
+        billForm.resetForm({ values: currentBill });
         // Older purchases have no bill number, which is needed to save.
-        setBillLocked(!getBillError(currentBill));
-        setPayment({
-          roundOff: String(purchase.roundOff),
-          paidAmount: String(purchase.paidAmount),
-          paymentMethod: purchase.paymentMethod || "",
-          paymentDescription: purchase.paymentDescription || "",
-          remarks: purchase.remarks || "",
+        setBillLocked(!hasErrors(validateBill(currentBill)));
+        paymentForm.resetForm({
+          values: {
+            roundOff: String(purchase.roundOff),
+            paidAmount: String(purchase.paidAmount),
+            paymentMethod: purchase.paymentMethod || "",
+            paymentDescription: purchase.paymentDescription || "",
+            remarks: purchase.remarks || "",
+          },
         });
         setData({
           purchase,
@@ -254,14 +284,9 @@ function EditPurchase({ id }) {
       <p className="p-6 text-sm text-muted-foreground">Loading purchase…</p>
     );
 
-  const { purchase, lines, totals, products } = data;
-  const setPaymentField = (key, value) =>
-    setPayment((current) => ({ ...current, [key]: value }));
-  const total =
-    totals.subTotal -
-    totals.discountAmount +
-    totals.taxAmount +
-    Number(payment.roundOff || 0);
+  const { purchase, lines, products } = data;
+  const payment = paymentForm.values;
+  const total = getTotal(payment.roundOff);
   const paidAmount = Number(payment.paidAmount || 0);
 
   // Only active suppliers are listed. Keep this purchase's supplier selectable if it was deactivated.
@@ -291,7 +316,7 @@ function EditPurchase({ id }) {
         totals: newTotals,
       }));
       // The server clears the round-off when the last item is deleted.
-      if (newLines.length === 0) setPaymentField("roundOff", "0");
+      if (newLines.length === 0) paymentForm.setFieldValue("roundOff", "0");
     } catch (requestError) {
       setError(
         `The item was saved, but the page couldn't be refreshed. Reload it to see the new totals. ${getApiError(requestError)}`,
@@ -299,38 +324,24 @@ function EditPurchase({ id }) {
     }
   }
 
-  function getSaveError() {
-    if (draft.purchaseDetailId || draft.form.productId)
-      return "Save or clear the item you are entering first.";
-    if (lines.length === 0) return "Add at least one item.";
-    if (total < 0) return "The total can't be negative.";
-    if (paidAmount < 0) return "The paid amount can't be negative.";
-    // Allow for floating-point error only: the server compares exact amounts.
-    if (paidAmount > total + 1e-6)
-      return "The paid amount can't be more than the total.";
-    if (paidAmount > 0 && !payment.paymentMethod)
-      return "Select a payment method for the paid amount.";
-    return getBillError(bill);
-  }
-
   async function saveBill() {
-    if (Object.keys(bill).some((key) => bill[key] !== savedBill[key])) {
+    if (billForm.dirty) {
       await updatePurchaseBill({
         purchaseMasterId: Number(id),
-        ...toBillPayload(bill),
+        ...toBillPayload(billForm.values),
       });
-      setSavedBill(bill);
+      billForm.resetForm({ values: billForm.values });
     }
-    setBillError("");
     setBillLocked(true);
   }
 
-  async function submitBill(event) {
-    event.preventDefault();
-    const invalid = getBillError(bill);
-    setBillError(invalid);
-    if (invalid) return;
+  function submitBill(event) {
+    setBillError("");
+    billForm.handleSubmit(event);
+    focusFirstError(event.currentTarget);
+  }
 
+  async function updateBill() {
     setBillSaving(true);
     try {
       await saveBill();
@@ -343,20 +354,35 @@ function EditPurchase({ id }) {
   }
 
   function cancelBill() {
-    setBill(savedBill);
+    billForm.resetForm();
     setBillError("");
     setBillLocked(true);
   }
 
-  async function submit(event) {
-    event.preventDefault();
-    const invalid = getSaveError();
-    setError(invalid);
-    if (invalid) return;
+  // Problems outside the payment fields, shown above Save purchase.
+  function getPageError() {
+    if (enteringItem) return "Save or clear the item you are entering first.";
+    if (lines.length === 0) return "Add at least one item.";
+    if (hasErrors(validateBill(billForm.values)))
+      return "Complete the supplier bill at the top of the page.";
+    return "";
+  }
+
+  function submit(event) {
+    setError(getPageError());
+    if (hasErrors(validateBill(billForm.values)))
+      billForm.setTouched({ supplierId: true, billNo: true, billDate: true });
+    paymentForm.handleSubmit(event);
+    focusFirstError(event.currentTarget);
+  }
+
+  async function savePurchase() {
+    if (getPageError()) return;
 
     setSaving(true);
     try {
       await saveBill();
+      setBillError("");
       await updatePurchasePayment({
         purchaseMasterId: Number(id),
         roundOff: Number(payment.roundOff || 0),
@@ -407,15 +433,14 @@ function EditPurchase({ id }) {
           <BillFields
             invoiceNo={purchase.invoiceNo || ""}
             suppliers={suppliers}
-            bill={bill}
-            setBill={setBill}
+            form={billForm}
             disabled={billLocked || billSaving || saving}
           />
           {!billLocked && (
             <CardContent className="space-y-3">
               {getErrorBox(billError)}
               <div className="flex justify-end gap-2">
-                {!getBillError(savedBill) && (
+                {!hasErrors(validateBill(billForm.initialValues)) && (
                   <Button
                     type="button"
                     variant="outline"
@@ -438,8 +463,7 @@ function EditPurchase({ id }) {
         purchaseMasterId={Number(id)}
         lines={lines}
         products={products}
-        draft={draft}
-        setDraft={setDraft}
+        onEntryChange={setEnteringItem}
         onChanged={refreshItems}
         disabled={saving}
       />
@@ -457,8 +481,7 @@ function EditPurchase({ id }) {
                 type="number"
                 min="0"
                 step="0.01"
-                value={payment.paidAmount}
-                onChange={(e) => setPaymentField("paidAmount", e.target.value)}
+                {...bindField(paymentForm, "paidAmount")}
               />
               <SelectField
                 id="payment-method"
@@ -467,8 +490,7 @@ function EditPurchase({ id }) {
                 placeholder="Select method"
                 emptyLabel="Not recorded"
                 options={purchasePaymentMethods}
-                value={payment.paymentMethod}
-                onChange={(value) => setPaymentField("paymentMethod", value)}
+                {...bindSelect(paymentForm, "paymentMethod")}
               />
               <TextareaField
                 id="payment-reference"
@@ -476,18 +498,14 @@ function EditPurchase({ id }) {
                 className="sm:col-span-2"
                 maxLength={500}
                 placeholder="Transaction reference, cheque number, bank note…"
-                value={payment.paymentDescription}
-                onChange={(e) =>
-                  setPaymentField("paymentDescription", e.target.value)
-                }
+                {...bindField(paymentForm, "paymentDescription")}
               />
               <TextareaField
                 id="remarks"
                 label="Remarks"
                 className="sm:col-span-2"
                 maxLength={500}
-                value={payment.remarks}
-                onChange={(e) => setPaymentField("remarks", e.target.value)}
+                {...bindField(paymentForm, "remarks")}
               />
             </CardContent>
           </Card>
@@ -501,8 +519,7 @@ function EditPurchase({ id }) {
                 label="Round-off (+/-)"
                 type="number"
                 step="0.01"
-                value={payment.roundOff}
-                onChange={(e) => setPaymentField("roundOff", e.target.value)}
+                {...bindField(paymentForm, "roundOff")}
               />
               <Summary label="Subtotal" value={totals.subTotal} />
               <Summary label="Discount" value={-totals.discountAmount} />

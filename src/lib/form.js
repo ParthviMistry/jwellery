@@ -35,6 +35,14 @@ export function bindSelect(formik, name) {
   };
 }
 
+// Wrap a Formik form to show no messages until it is first submitted. After that they update while typing.
+// Use it when skipping a field is normal, or when a message could move a button while it is being clicked.
+export function showErrorsOnSubmit(formik) {
+  return { ...formik, handleBlur: undefined, setFieldTouched: () => {} };
+}
+
+export const hasErrors = (errors) => Object.keys(errors).length > 0;
+
 // Call after submitting. Moves to the first field with an error, if there is one.
 // The short wait lets Formik finish validating and React show the messages.
 export function focusFirstError(form) {

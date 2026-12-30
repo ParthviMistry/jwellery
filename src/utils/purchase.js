@@ -4,6 +4,38 @@ export const toMoney = (value) => Number(value || 0).toFixed(2);
 export const getBillDay = (purchase) =>
   `${purchase.billDate.slice(0, 10)}T00:00:00`;
 
+export const blankBill = { supplierId: "", billNo: "", billDate: "" };
+
+export function validateBill(bill) {
+  const errors = {};
+  if (!bill.supplierId) errors.supplierId = "Select a supplier.";
+  if (!bill.billNo.trim()) errors.billNo = "Enter the bill number.";
+  if (!bill.billDate) errors.billDate = "Select the bill date.";
+  return errors;
+}
+
+export const blankPayment = {
+  roundOff: "0",
+  paidAmount: "0",
+  paymentMethod: "",
+  paymentDescription: "",
+  remarks: "",
+};
+
+// total is the final amount, including the round-off.
+export function validatePayment(payment, total) {
+  const errors = {};
+  const paidAmount = Number(payment.paidAmount || 0);
+  if (total < 0) errors.roundOff = "The final total can't be negative.";
+  if (paidAmount < 0) errors.paidAmount = "The paid amount can't be negative.";
+  // Allow for floating-point error only: the server compares exact amounts.
+  else if (paidAmount > 0 && paidAmount > total + 1e-6)
+    errors.paidAmount = "The paid amount can't be more than the total.";
+  if (paidAmount > 0 && !payment.paymentMethod)
+    errors.paymentMethod = "Select a payment method.";
+  return errors;
+}
+
 export const blankLine = {
   productId: "",
   quantity: "1",
@@ -65,18 +97,24 @@ export function getLineAmounts(form) {
   return { subTotal, discount, total: subTotal - discount + line.taxAmount };
 }
 
-export function getLineError(form) {
-  if (!form.productId) return "Select a product.";
+export function validateLine(form) {
+  const errors = {};
+  if (!form.productId) errors.productId = "Select a product.";
   if (!(Number(form.quantity) > 0))
-    return "Quantity must be greater than zero.";
-  if (form.unitPrice === "" || !(Number(form.unitPrice) >= 0))
-    return "Enter a valid unit price.";
-  if (!(Number(form.discount || 0) >= 0) || !(Number(form.taxAmount || 0) >= 0))
-    return "Discount and tax can't be negative.";
-  if (form.discountType === "percentage" && Number(form.discount) > 100)
-    return "Discount can't be more than 100%.";
+    errors.quantity = "Quantity must be greater than zero.";
+  if (form.unitPrice === "") errors.unitPrice = "Enter the unit price.";
+  else if (!(Number(form.unitPrice) >= 0))
+    errors.unitPrice = "The unit price can't be negative.";
+  if (!(Number(form.taxAmount || 0) >= 0))
+    errors.taxAmount = "Tax can't be negative.";
+
   const { subTotal, discount } = getLineAmounts(form);
-  if (discount > subTotal)
-    return "Discount can't be more than the line amount.";
-  return "";
+  if (!(Number(form.discount || 0) >= 0))
+    errors.discount = "Discount can't be negative.";
+  else if (form.discountType === "percentage" && Number(form.discount) > 100)
+    errors.discount = "Discount can't be more than 100%.";
+  // Without a valid quantity and price there is no amount to compare with.
+  else if (!errors.quantity && !errors.unitPrice && discount > subTotal)
+    errors.discount = "Discount can't be more than the subtotal.";
+  return errors;
 }

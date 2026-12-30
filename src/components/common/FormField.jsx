@@ -68,6 +68,7 @@ export function DateField({ id, label, required, error, hint, className, onTouch
       <DateInput
         id={id}
         clearable={!required}
+        className={cn(error && invalidClass)}
         onClose={onTouched}
         {...getMessageProps(id, error, hint)}
         {...props}
