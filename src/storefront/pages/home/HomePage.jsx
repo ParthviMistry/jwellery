@@ -14,12 +14,16 @@ import { productImage } from "@/storefront/utils/formatters";
 import { collections } from "@/storefront/data/mockData";
 import ProductCard from "@/storefront/components/ProductCard";
 import SectionHeading from "@/storefront/components/SectionHeading";
+import HomePhoto from "@/storefront/components/HomePhoto";
+import { standardHomePhotos } from "@/storefront/data/homePhotos";
+import { useHomePhotos } from "@/storefront/hooks/useHomePhotos";
 import Footer from "@/storefront/components/Footer";
 
 function Home() {
   const s = useStore(),
     featured = s.products.slice(0, 4),
     [concept, setConcept] = useState(0);
+  const photos = useHomePhotos();
   const concepts = [
     {
       name: "Editorial",
@@ -33,6 +37,8 @@ function Home() {
       ),
       copy: "Thoughtful forms. Beautiful details. Pieces that become part of your story, one day at a time.",
       note: "MODERN HEIRLOOMS",
+      // Shows the home-hero photos. The other concepts show the first products in the shop.
+      hasHeroPhotos: true,
     },
     {
       name: "Sculptural",
@@ -85,6 +91,7 @@ function Home() {
   return (
     <>
       <main>
+        {/* Homepage concepts bar: hidden from shoppers. Uncomment to compare the three banners.
         <div
           className="homepage-concepts"
           aria-label="Homepage design concepts"
@@ -102,6 +109,7 @@ function Home() {
             </button>
           ))}
         </div>
+        */}
         <section
           className={`hero home-hero concept-${["editorial", "sculptural", "quiet"][concept]}`}
         >
@@ -124,20 +132,38 @@ function Home() {
             </div>
           </div>
           <div className="hero-visual">
-            <img
-              className="hero-main"
-              src={productImage(featured[concept] || featured[0] || {})}
-              alt="Regnor jewellery collection"
-            />
-            <div className="hero-inset">
-              <img
-                src={productImage(
-                  featured[(concept + 1) % Math.max(featured.length, 1)] ||
-                    featured[0] ||
-                    {},
-                )}
-                alt="A detail from the collection"
+            {concepts[concept].hasHeroPhotos ? (
+              <HomePhoto
+                className="hero-main"
+                photos={photos}
+                placement="home-hero"
+                alt="Regnor jewellery collection"
               />
+            ) : (
+              <img
+                className="hero-main"
+                src={productImage(featured[concept] || featured[0] || {})}
+                alt="Regnor jewellery collection"
+              />
+            )}
+            <div className="hero-inset">
+              {concepts[concept].hasHeroPhotos ? (
+                <HomePhoto
+                  photos={photos}
+                  placement="home-hero"
+                  index={1}
+                  alt="A detail from the collection"
+                />
+              ) : (
+                <img
+                  src={productImage(
+                    featured[(concept + 1) % Math.max(featured.length, 1)] ||
+                      featured[0] ||
+                      {},
+                  )}
+                  alt="A detail from the collection"
+                />
+              )}
               <span>
                 THE NEW
                 <br />
@@ -176,7 +202,11 @@ function Home() {
                 key={c.name}
                 to={`/shop?category=${c.category}`}
               >
-                <img src={c.image} />
+                <HomePhoto
+                  photos={photos}
+                  placement="home-collections"
+                  index={i}
+                />
                 <div>
                   <span>{c.tag}</span>
                   <h3>{c.name}</h3>
@@ -203,7 +233,7 @@ function Home() {
         </section>
         <section className="story-band home-reveal">
           <div className="story-image">
-            <img src="https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1100&q=85" />
+            <HomePhoto photos={photos} placement="home-story" />
           </div>
           <div className="story-copy">
             <span className="eyebrow">A DIFFERENT KIND OF FOREVER</span>
@@ -240,8 +270,8 @@ function Home() {
             </Link>
           </div>
           <div className="editorial-photos">
-            <img src="https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=700&q=85" />
-            <img src="https://images.unsplash.com/photo-1635767798638-3665a6f1b1b1?auto=format&fit=crop&w=700&q=85" />
+            <HomePhoto photos={photos} placement="home-journal" />
+            <HomePhoto photos={photos} placement="home-journal" index={1} />
           </div>
         </section>
         <section className="trade-banner home-reveal">
@@ -260,23 +290,19 @@ function Home() {
               Explore wholesale <ArrowUpRight size={15} />
             </Link>
           </div>
-          <img src="https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1000&q=85" />
+          <HomePhoto photos={photos} placement="home-trade" />
         </section>
         <section className="instagram-section home-reveal">
           <span className="eyebrow">THE WORLD OF REGNOR</span>
           <h2>Follow the little things.</h2>
           <p>@regnor.jewellery</p>
           <div className="insta-grid">
-            {[
-              "photo-1611652022419-a9419f74343d",
-              "photo-1605100804763-247f67b3557e",
-              "photo-1617038220319-276d3cfab638",
-              "photo-1611591437281-460bfbe1220a",
-              "photo-1599643478518-a784e5dc4c8f",
-            ].map((id) => (
-              <img
-                key={id}
-                src={`https://images.unsplash.com/${id}?auto=format&fit=crop&w=400&q=80`}
+            {standardHomePhotos["home-social"].map((link, index) => (
+              <HomePhoto
+                key={link}
+                photos={photos}
+                placement="home-social"
+                index={index}
               />
             ))}
           </div>

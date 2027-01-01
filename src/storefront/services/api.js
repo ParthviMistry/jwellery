@@ -1,5 +1,6 @@
 import apiClient from "@/services";
 import { getCategoryItems } from "@/services/categories";
+import { getPlacedMedia } from "@/services/media";
 import { getApiError, getProducts } from "@/services/purchases";
 
 // Uses the same API client and base URL as the admin.
@@ -22,6 +23,7 @@ export const api = {
     }
   },
   category: (resource) => getCategoryItems(resource),
+  placedMedia: () => getPlacedMedia(),
   // payload: { code, items: [{ productId, quantity }] }
   applyCoupon: (payload) =>
     request({ url: "/Coupon/ApplyCoupon", method: "post", data: payload }),

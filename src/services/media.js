@@ -13,6 +13,17 @@ export const getMedia = async () => {
   }
 };
 
+// Records assigned to a place on the storefront, such as the home page banner.
+export const getPlacedMedia = async () => {
+  try {
+    const response = await apiClient.get(`${mediaUrl}/GetPlacedMedia`);
+    return checkApiResponse(response);
+  } catch (error) {
+    console.error("Error fetching placed media:", error);
+    return checkApiResponse(error);
+  }
+};
+
 export const getMediaById = async (id) => {
   try {
     const response = await apiClient.get(`${mediaUrl}/GetMediaById/${id}`);

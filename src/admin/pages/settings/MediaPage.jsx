@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useFormik } from "formik";
 import { FileVideo, ImagePlus, UploadCloud, X } from "lucide-react";
 import { useDropzone } from "react-dropzone";
@@ -23,7 +23,10 @@ import {
   getMedia,
   updateMedia,
 } from "@/services/media";
-const emptyForm = { type: "Image", mediaLink: "", mediaPath: "" };
+import { getStones } from "@/services/stones";
+import { getMediaPlacement, mediaPlacements } from "@/config/mediaPlacements";
+
+const emptyForm = { type: "Image", placement: "", mediaLink: "", mediaPath: "" };
 const splitValues = (value) =>
   value
     .split(/\r?\n/)
@@ -31,9 +34,35 @@ const splitValues = (value) =>
     .filter(Boolean);
 const joinValues = (values) => (Array.isArray(values) ? values.join("\n") : "");
 
+// Returns { [media ID]: [stone name, ...] }.
+const getStonesByMedia = (stones) => {
+  const stonesByMedia = {};
+  stones.forEach((stone) => {
+    [stone.productImgId, stone.productVideoId].filter(Boolean).forEach((id) => {
+      (stonesByMedia[id] ??= []).push(stone.stockId || `#${stone.id}`);
+    });
+  });
+  return stonesByMedia;
+};
+
+// For example "Home: main banner" or "Stone: VB-102". Blank when the record isn't used.
+const getUsageLabel = (media) =>
+  [
+    getMediaPlacement(media.placement)?.label || media.placement,
+    media.stones.length > 0 && `Stone: ${media.stones.join(", ")}`,
+  ]
+    .filter(Boolean)
+    .join("; ");
+
 const mediaColumns = [
   { id: "id", name: "ID", exportOnly: true },
   { id: "type", name: "Type" },
+  {
+    id: "placement",
+    name: "Where it's used",
+    value: getUsageLabel,
+    render: (media) => getUsageLabel(media) || "—",
+  },
   {
     id: "mediaLink",
     name: "Media Links",
@@ -58,6 +87,7 @@ const mediaColumns = [
 
 const MediaPage = () => {
   const [mediaItems, setMediaItems] = useState([]);
+  const [stonesByMedia, setStonesByMedia] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -85,12 +115,19 @@ const MediaPage = () => {
       ) {
         errors.mediaLink = "Add at least one media link or media path.";
       }
+      if (values.placement && values.type !== "Image") {
+        errors.type = "The home page shows images only.";
+      }
+      if (values.placement && !splitValues(values.mediaLink).length) {
+        errors.mediaLink = "Add at least one image link for the home page.";
+      }
       return errors;
     },
     onSubmit: async (values, { resetForm }) => {
       const isEditing = Boolean(selectedMedia);
       const payload = {
         type: values.type,
+        placement: values.placement || null,
         mediaLink: splitValues(values.mediaLink),
         mediaPath: splitValues(values.mediaPath),
       };
@@ -174,14 +211,39 @@ const MediaPage = () => {
       }
     };
 
+    const loadStones = async () => {
+      try {
+        const stones = await getStones();
+        if (active) setStonesByMedia(getStonesByMedia(stones));
+      } catch {
+        if (active)
+          showToasts(
+            "error",
+            "Couldn't load stones, so media used by a stone isn't marked.",
+            5000,
+            true,
+          );
+      }
+    };
+
     loadMedia();
+    loadStones();
     return () => {
       active = false;
     };
   }, []);
 
+  const rows = useMemo(
+    () =>
+      mediaItems.map((media) => ({
+        ...media,
+        stones: stonesByMedia[media.id] ?? [],
+      })),
+    [mediaItems, stonesByMedia],
+  );
+
   const list = useTableList({
-    rows: mediaItems,
+    rows,
     columns: mediaColumns,
     filters: [{ id: "type", label: "Type", value: (media) => media.type }],
   });
@@ -199,6 +261,7 @@ const MediaPage = () => {
     formik.resetForm({
       values: {
         type: media.type ?? "Image",
+        placement: media.placement ?? "",
         mediaLink: joinValues(media.mediaLink),
         mediaPath: joinValues(media.mediaPath),
       },
@@ -251,6 +314,8 @@ const MediaPage = () => {
           <ListActions
             list={list}
             exportName="media"
+            addLabel="Add media"
+            onAdd={openCreateDialog}
           />
         }
       />
@@ -285,6 +350,16 @@ const MediaPage = () => {
           options={["Image", "Video"]}
           disabled={saving}
           {...bindSelect(formik, "type")}
+        />
+        <SelectField
+          id="media-placement"
+          label="Where is this used?"
+          className="md:col-span-2"
+          emptyLabel="Not assigned"
+          hint={getMediaPlacement(formik.values.placement)?.hint}
+          options={mediaPlacements}
+          disabled={saving}
+          {...bindSelect(formik, "placement")}
         />
         <div className="md:col-span-2">
           <div
@@ -385,7 +460,11 @@ const MediaPage = () => {
         }}
         onConfirm={handleDelete}
         itemName="media"
-        description="This media record will be removed if it is not assigned to a stone."
+        description={
+          selectedMedia?.placement
+            ? "The home page will show its standard photos here instead."
+            : "This media record will be removed if it is not assigned to a stone."
+        }
         confirmDisabled={deleting}
       />
     </div>

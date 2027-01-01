@@ -1,7 +1,6 @@
 import React from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import Header from "@/storefront/components/Header";
-import ApiStatus from "@/storefront/components/ApiStatus";
 import CartDrawer from "@/storefront/pages/cart/CartDrawer";
 import { getCustomerSession } from "@/storefront/services/auth";
 
@@ -15,7 +14,6 @@ export default function StoreLayout() {
   return (
     <>
       <Header />
-      <ApiStatus />
       <Outlet />
       <CartDrawer />
     </>
