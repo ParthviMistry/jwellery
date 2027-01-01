@@ -150,6 +150,110 @@
       transform: scale(1.06);
     }
   }
+  /* Sign-in forms: the rows rise in one after another and the active field glows softly. */
+  .form-rise > * {
+    --rise-delay: 0ms;
+  }
+  .form-rise > *:not(.form-rise) {
+    animation: form-rise 0.5s ease-out calc(var(--rise-start, 0ms) + var(--rise-delay)) backwards;
+  }
+  /* A form inside the block continues after the heading and intro. */
+  .form-rise > .form-rise {
+    --rise-start: 140ms;
+  }
+  .form-rise > :nth-child(2) {
+    --rise-delay: 70ms;
+  }
+  .form-rise > :nth-child(3) {
+    --rise-delay: 140ms;
+  }
+  .form-rise > :nth-child(4) {
+    --rise-delay: 210ms;
+  }
+  .form-rise > :nth-child(5) {
+    --rise-delay: 280ms;
+  }
+  .form-rise > :nth-child(n + 6) {
+    --rise-delay: 350ms;
+  }
+  .form-rise input:not([type="checkbox"]),
+  .form-rise select {
+    transition: box-shadow 0.25s ease;
+  }
+  .form-rise input:not([type="checkbox"]):focus,
+  .form-rise select:focus {
+    box-shadow: 0 0 0 5px hsl(var(--brand-highlight) / 0.18);
+  }
+  /* A gold shine passes over the title. Between passes it keeps its normal colour. */
+  .title-shine,
+  .form-rise > .title-shine {
+    width: fit-content;
+    background: linear-gradient(
+        105deg,
+        currentColor 42%,
+        hsl(var(--brand-highlight)) 50%,
+        currentColor 58%
+      )
+      120% 0 / 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation:
+      form-rise 0.5s ease-out backwards,
+      title-shine 6s ease-in-out 0.8s infinite;
+  }
+  /* A soft light sweeps over the button. On hover it lifts and its arrow moves forward. */
+  .button-sheen {
+    position: relative;
+    overflow: hidden;
+  }
+  .button-sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.28) 50%, transparent 65%);
+    transform: translateX(-100%);
+    pointer-events: none;
+    animation: button-sheen 6s ease-in-out 2s infinite;
+  }
+  .button-sheen svg {
+    transition: transform 0.2s ease;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .button-sheen:not(:disabled):hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px -6px hsl(var(--brand-highlight) / 0.6);
+    }
+    .button-sheen:not(:disabled):hover svg {
+      transform: translateX(4px);
+    }
+  }
+  @keyframes title-shine {
+    40%,
+    100% {
+      background-position: -20% 0;
+    }
+  }
+  @keyframes button-sheen {
+    25%,
+    100% {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes form-rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .form-rise > *:not(.form-rise),
+    .title-shine,
+    .form-rise > .title-shine,
+    .button-sheen::after {
+      animation: none;
+    }
+  }
   /* Animated StoneFacets: the lines draw in, light moves round the facets and small glints twinkle. */
   .stone-turn {
     transform-origin: 200px 200px;

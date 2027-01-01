@@ -91,11 +91,11 @@ function ProductCard({ p, index = 0 }) {
       </div>
       <button
         className="product-add-button"
-        disabled={!inStock}
+        disabled={!p.isActive}
         onClick={() => s.add(p)}
       >
         <ShoppingBag size={15} />
-        {inStock ? "Add to cart" : "Currently unavailable"}
+        {p.isActive ? "Add to cart" : "No longer available"}
       </button>
       {quick && (
         <div className="quick-panel">

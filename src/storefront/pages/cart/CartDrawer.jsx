@@ -37,7 +37,11 @@ function CartDrawer() {
                         >
                           {p.name}
                         </Link>
-                        <span>{money(p.price, s.currency)}</span>
+                        <span>
+                          {p.isActive
+                            ? money(p.price, s.currency)
+                            : "No longer available"}
+                        </span>
                         <div className="qty-control">
                           <button onClick={() => s.changeQty(p.id, qty - 1)}>
                             <Minus size={12} />
@@ -86,8 +90,18 @@ function CartDrawer() {
             ) : (
               <div className="empty-state">
                 <ShoppingBag />
-                <h3>Your bag is taking a little break.</h3>
-                <p>Find a piece that feels like you.</p>
+                <h3>
+                  {s.cartStatus === "loading"
+                    ? "Loading your bag…"
+                    : s.cartStatus === "error"
+                      ? "We couldn't load your bag."
+                      : "Your bag is taking a little break."}
+                </h3>
+                <p>
+                  {s.cartStatus === "error"
+                    ? "Please refresh the page to try again."
+                    : "Find a piece that feels like you."}
+                </p>
                 <button
                   className="btn btn-dark"
                   onClick={() => s.setDrawer(false)}

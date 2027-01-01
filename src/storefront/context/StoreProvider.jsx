@@ -1,22 +1,57 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { api } from "@/storefront/services/api";
+import { getCustomerSession } from "@/storefront/services/auth";
+import { useCustomerList } from "@/storefront/hooks/useCustomerList";
 import { fallbackProducts } from "@/storefront/data/mockData";
 import { cleanList, normalize } from "@/storefront/utils/formatters";
 
 const Store = createContext(null);
+
+// A cart or wishlist row from the API holds the product's current details; its own "id" is the row's.
+const toProduct = (row) =>
+  normalize({ ...row, id: row.productId, isActive: row.isAvailable });
+
+const fetchCart = async (userMasterId) =>
+  cleanList(await api.cart(userMasterId)).map((row) => ({
+    id: row.id,
+    qty: row.quantity,
+    product: toProduct(row),
+  }));
+
+// Products, each with the "wishlistId" of its row.
+const fetchWishlist = async (userMasterId) =>
+  cleanList(await api.wishlist(userMasterId)).map((row) => ({
+    ...toProduct(row),
+    wishlistId: row.id,
+  }));
+
+const cartError = "We couldn't update your bag. Please try again.";
+
+const isSameProduct = (a, b) => String(a.id) === String(b.id);
+
+// Sample products, shown while the shop is offline, have ids such as "RG-101".
+const isSample = (product) => !Number.isInteger(Number(product.id));
 
 export function StoreProvider({ children }) {
   const [products, setProducts] = useState(() => fallbackProducts.map(normalize)),
     [catalog, setCatalog] = useState({}),
     [apiState, setApiState] = useState("loading"),
     [apiError, setApiError] = useState("");
-  const [cart, setCart] = useState(() =>
-      JSON.parse(localStorage.getItem("regnor-cart") || "[]"),
-    ),
-    [wishlist, setWishlist] = useState(() =>
-      JSON.parse(localStorage.getItem("regnor-wishlist") || "[]"),
-    );
+  // Signing in or out changes the page, which renders this again with the new customer.
+  const customerId = getCustomerSession()?.id;
+  const {
+    items: cart,
+    setItems: setCart,
+    status: cartStatus,
+    save: saveCart,
+  } = useCustomerList(customerId, fetchCart);
+  const {
+    items: wishlist,
+    setItems: setWishlist,
+    status: wishlistStatus,
+    save: saveWishlist,
+  } = useCustomerList(customerId, fetchWishlist);
   const [currency, setCurrency] = useState("INR"),
     [drawer, setDrawer] = useState(false),
     [toast, setToast] = useState("");
@@ -24,12 +59,6 @@ export function StoreProvider({ children }) {
     localStorage.getItem("regnor-theme") === "dark" ? "dark" : "light",
   );
   const [recent, setRecent] = useState([]);
-  useEffect(() => {
-    localStorage.setItem("regnor-cart", JSON.stringify(cart));
-  }, [cart]);
-  useEffect(() => {
-    localStorage.setItem("regnor-wishlist", JSON.stringify(wishlist));
-  }, [wishlist]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document
@@ -77,35 +106,65 @@ export function StoreProvider({ children }) {
     setToast(t);
     setTimeout(() => setToast(""), 2600);
   };
-  const add = (p, qty = 1) => {
-    setCart((prev) => {
-      const id = String(p.id),
-        old = prev.find((x) => String(x.product.id) === id);
-      return old
-        ? prev.map((x) =>
-            String(x.product.id) === id ? { ...x, qty: x.qty + qty } : x,
-          )
-        : [...prev, { product: p, qty }];
-    });
-    notify("Added to your bag");
+  const add = async (p, qty = 1) => {
+    if (isSample(p)) {
+      notify("This is a sample piece and can't be added to your bag.");
+      return;
+    }
+    const isSaved = await saveCart(() =>
+      api.addCartDetail({
+        userMasterId: customerId,
+        productId: Number(p.id),
+        quantity: qty,
+      }),
+    );
+    notify(isSaved ? "Added to your bag" : cartError);
   };
-  const changeQty = (id, qty) =>
+  // Shows the change at once; the saved cart replaces it afterwards. A quantity of 0 removes the piece.
+  const changeQty = async (productId, qty) => {
+    const line = cart.find((x) => String(x.product.id) === String(productId));
+    if (!line) return;
     setCart((prev) =>
       prev
-        .map((x) => (String(x.product.id) === String(id) ? { ...x, qty } : x))
+        .map((x) => (x.id === line.id ? { ...x, qty } : x))
         .filter((x) => x.qty > 0),
     );
-  const toggleWish = (p) => {
+    const isSaved = await saveCart(() =>
+      qty > 0
+        ? api.updateCartDetail(line.id, {
+            userMasterId: customerId,
+            quantity: qty,
+          })
+        : api.deleteCartDetail(line.id, customerId),
+    );
+    if (!isSaved) notify(cartError);
+  };
+  // Shows the change at once; the saved wishlist replaces it afterwards.
+  const toggleWish = async (p) => {
+    if (isSample(p)) {
+      notify("This is a sample piece and can't be saved.");
+      return;
+    }
+    const isRemoving = wishlist.some((x) => isSameProduct(x, p));
     setWishlist((prev) =>
-      prev.some((x) => String(x.id) === String(p.id))
-        ? prev.filter((x) => String(x.id) !== String(p.id))
-        : [...prev, p],
+      isRemoving ? prev.filter((x) => !isSameProduct(x, p)) : [...prev, p],
     );
-    notify(
-      wishlist.some((x) => String(x.id) === String(p.id))
-        ? "Removed from saved pieces"
-        : "Saved to your wishlist",
-    );
+    const isSaved = await saveWishlist(async () => {
+      if (!isRemoving) {
+        await api.addWishlist({
+          userMasterId: customerId,
+          productId: Number(p.id),
+        });
+        return;
+      }
+      // Read the row's ID now: a piece saved a moment ago doesn't have one in the browser yet.
+      const saved = await fetchWishlist(customerId);
+      const row = saved.find((x) => isSameProduct(x, p));
+      if (row) await api.deleteWishlist(row.wishlistId, customerId);
+    });
+    if (!isSaved) notify("We couldn't update your wishlist. Please try again.");
+    else
+      notify(isRemoving ? "Removed from saved pieces" : "Saved to your wishlist");
   };
   const track = (p) =>
     setRecent((prev) =>
@@ -117,7 +176,9 @@ export function StoreProvider({ children }) {
     apiState,
     apiError,
     cart,
+    cartStatus,
     wishlist,
+    wishlistStatus,
     currency,
     setCurrency,
     theme,

@@ -1,31 +1,30 @@
-import { demoCustomer } from "@/storefront/data/customerAccount";
+import { api } from "@/storefront/services/api";
 
 // Separate from the admin session, so signing in to one does not open the other.
 const storageKey = "regnor-customer-session";
 
-// There is no customer sign-in endpoint yet. This only decides which screens the browser
-// shows; it does not protect the API or its data.
+// The API checks the password but issues no token yet. The session only tells the browser who
+// is signed in; it does not protect the API or its data.
 export function getCustomerSession() {
   try {
     const session = JSON.parse(
       sessionStorage.getItem(storageKey) ?? localStorage.getItem(storageKey),
     );
-    return session?.email ? session : null;
+    return session?.id ? session : null;
   } catch {
     return null;
   }
 }
 
-// Returns the session, or null when the details are wrong.
+// Returns the session. Throws an error with a message for the customer when sign-in fails.
 // "remember" keeps the session after the tab is closed.
-export function signInCustomer({ email, password, remember }) {
-  if (
-    email.trim().toLowerCase() !== demoCustomer.email ||
-    password !== demoCustomer.password
-  )
-    return null;
-
-  const session = { name: demoCustomer.name, email: demoCustomer.email };
+export async function signInCustomer({ email, password, remember }) {
+  const customer = await api.loginCustomer({ email: email.trim(), password });
+  const session = {
+    id: customer.id,
+    name: customer.name,
+    email: customer.email,
+  };
   signOutCustomer();
   (remember ? localStorage : sessionStorage).setItem(
     storageKey,
