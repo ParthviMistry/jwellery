@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, Outlet } from "react-router-dom";
-import { Eye, Pencil, Trash2 } from "lucide-react";
+import { Eye, Pencil, Trash2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
@@ -213,6 +213,11 @@ export default function PurchaseMasterPage() {
               label: "Edit",
               icon: Pencil,
               to: `/transactions/purchase-master/${purchase.purchaseMasterId}/edit`,
+            },
+            {
+              label: "Create return",
+              icon: Undo2,
+              to: `/transactions/purchase-return-master/new?purchaseId=${purchase.purchaseMasterId}`,
             },
             {
               label: "Delete purchase",

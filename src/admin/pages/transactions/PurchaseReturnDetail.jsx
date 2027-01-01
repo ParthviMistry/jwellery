@@ -1,5 +1,5 @@
 import React from "react";
-import { ReceiptText } from "lucide-react";
+import { Pencil, ReceiptText } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import DetailPanel, { DetailItems, DetailList, DetailSection } from "@/components/common/DetailPanel";
 import { Button } from "@/components/ui/button";
@@ -13,9 +13,9 @@ function ReturnBody({ record }) {
       <DetailSection title="Returned items">
         <DetailItems
           items={record.details.map((line) => ({
-            id: line.id,
+            id: line.purchaseReturnDetailId,
             name: line.productName,
-            note: `${line.quantity} of ${line.originalQuantity} returned`,
+            note: `${line.quantity} of ${line.purchasedQuantity} returned`,
             quantity: line.quantity,
             price: formatCurrency(line.unitPrice),
             amount: formatCurrency(line.totalAmount),
@@ -63,9 +63,14 @@ export default function PurchaseReturnDetail() {
       error={error}
       onRetry={retry}
       actions={record && (
-        <Button variant="outline" asChild>
-          <Link to={`/transactions/purchase-master/${record.purchaseMasterId}`}><ReceiptText /> View purchase {record.purchaseNo}</Link>
-        </Button>
+        <>
+          <Button variant="outline" asChild>
+            <Link to={`/transactions/purchase-return-master/${id}/edit`}><Pencil /> Edit</Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link to={`/transactions/purchase-master/${record.purchaseMasterId}`}><ReceiptText /> View purchase {record.invoiceNo}</Link>
+          </Button>
+        </>
       )}
     >
       {record && <ReturnBody record={record} />}

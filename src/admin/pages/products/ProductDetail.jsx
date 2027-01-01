@@ -81,7 +81,6 @@ function ProductBody({ product }) {
             ["Metal type", product.metalType],
             ["Metal color", product.metalColor],
             ["Metal carat", product.metalCarat],
-            ["Material", product.material],
             ["Stone", product.stoneName],
             ["Shape", product.shapeName],
           ]}

@@ -1,5 +1,5 @@
 import React from "react";
-import { Pencil } from "lucide-react";
+import { Pencil, Undo2 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import DetailPanel, {
   DetailItems,
@@ -106,11 +106,22 @@ export default function PurchaseDetail() {
       error={error}
       onRetry={retry}
       actions={
-        <Button variant="outline" asChild>
-          <Link to={`/transactions/purchase-master/${id}/edit`}>
-            <Pencil /> Edit
-          </Link>
-        </Button>
+        <>
+          {purchase?.details.length > 0 && (
+            <Button asChild>
+              <Link
+                to={`/transactions/purchase-return-master/new?purchaseId=${id}`}
+              >
+                <Undo2 /> Create return
+              </Link>
+            </Button>
+          )}
+          <Button variant="outline" asChild>
+            <Link to={`/transactions/purchase-master/${id}/edit`}>
+              <Pencil /> Edit
+            </Link>
+          </Button>
+        </>
       }
     >
       {purchase && <PurchaseBody purchase={purchase} />}

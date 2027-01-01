@@ -141,6 +141,10 @@ export const appRoutes = [
         element: createElement(PurchaseReturnForm),
       },
       {
+        path: "transactions/purchase-return-master/:id/edit",
+        element: createElement(PurchaseReturnForm),
+      },
+      {
         path: "transactions/sales-master",
         element: createElement(SalesMasterPage),
       },

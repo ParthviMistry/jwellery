@@ -1,5 +1,6 @@
 import apiClient from "@/services";
-import { getApiError } from "@/services/purchases";
+import { getCategoryItems } from "@/services/categories";
+import { getApiError, getProducts } from "@/services/purchases";
 
 // Uses the same API client and base URL as the admin.
 async function request(config) {
@@ -13,8 +14,14 @@ async function request(config) {
 }
 
 export const api = {
-  products: () => request({ url: "/Product/GetProducts", params: { includeInactive: false } }),
-  category: (resource) => request({ url: `/Category/${encodeURIComponent(resource)}` }),
+  products: async () => {
+    try {
+      return await getProducts();
+    } catch (error) {
+      throw new Error(getApiError(error));
+    }
+  },
+  category: (resource) => getCategoryItems(resource),
   cities: () => request({ url: "/City/GetAllCities" }),
   registerCustomer: (payload) =>
     request({ url: "/UserMaster/AddUserMaster", method: "post", data: payload }),
