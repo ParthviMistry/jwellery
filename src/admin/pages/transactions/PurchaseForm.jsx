@@ -7,6 +7,7 @@ import PurchaseItems from "@/admin/pages/transactions/PurchaseItems";
 import BackLink from "@/components/common/BackLink";
 import {
   DateField,
+  SearchSelectField,
   SelectField,
   TextField,
   TextareaField,
@@ -73,11 +74,13 @@ function BillFields({ invoiceNo, suppliers, form, disabled }) {
         placeholder="Generated when saved"
         disabled
       />
-      <SelectField
+      <SearchSelectField
         id="supplier"
         label="Supplier"
         required
         placeholder="Select supplier"
+        searchPlaceholder="Search supplier"
+        emptyText="No supplier matches your search."
         options={suppliers}
         disabled={disabled}
         {...bindSelect(form, "supplierId")}

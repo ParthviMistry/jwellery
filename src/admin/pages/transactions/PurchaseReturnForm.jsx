@@ -3,11 +3,10 @@ import { format } from "date-fns";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import BackLink from "@/components/common/BackLink";
-import { DateField, SelectField, TextField, TextareaField } from "@/components/common/FormField";
+import { DateField, SearchSelectField, SelectField, TextField, TextareaField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { matchesWords } from "@/lib/table";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import {
   fetchAllPages,
@@ -74,7 +73,6 @@ function ReturnForm({ id }) {
   const navigate = useNavigate();
   const [purchases, setPurchases] = useState([]);
   const [purchase, setPurchase] = useState(null);
-  const [search, setSearch] = useState("");
   const [lines, setLines] = useState({});
   const [form, setForm] = useState(() => ({ returnDate: format(new Date(), "yyyy-MM-dd"), roundOff: "0", refundedAmount: "0", refundMethod: "", refundDescription: "", reason: "", remarks: "" }));
   const [loading, setLoading] = useState(true);
@@ -136,20 +134,19 @@ function ReturnForm({ id }) {
     if (purchaseId && !id) loadPurchase(purchaseId);
   }, [id, searchParams]);
 
-  // The API can't search purchases, so filter them here. The selected one always stays in the list.
+  // The dropdown searches the label, so it holds everything a purchase can be found by.
   const purchaseOptions = useMemo(
     () =>
-      purchases
-        .filter(
-          (item) =>
-            item.purchaseMasterId === purchase?.purchaseMasterId ||
-            matchesWords([item.invoiceNo, item.billNo, item.supplierName].join(" "), search),
-        )
-        .map((item) => ({
-          value: String(item.purchaseMasterId),
-          label: `${item.invoiceNo} · ${item.supplierName} · ${formatDate(item.purchaseDate)}`,
-        })),
-    [purchases, purchase, search],
+      purchases.map((item) => ({
+        value: item.purchaseMasterId,
+        label: [
+          item.invoiceNo,
+          item.billNo && `Bill ${item.billNo}`,
+          item.supplierName,
+          formatDate(item.purchaseDate),
+        ].filter(Boolean).join(" · "),
+      })),
+    [purchases],
   );
 
   const lineAmounts = (purchase?.details || [])
@@ -228,9 +225,22 @@ function ReturnForm({ id }) {
     <form className="space-y-4" onSubmit={submit}>
       <Card><CardHeader><CardTitle>Original purchase</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2">
         {id && <p className="font-medium sm:col-span-2">{purchase.invoiceNo}</p>}
-        {!id && <TextField id="purchase-search" label="Search purchase" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Invoice, bill, supplier" />}
-        {!id && <SelectField id="purchase" label="Select purchase" required placeholder="Choose purchase" options={purchaseOptions} value={purchase ? String(purchase.purchaseMasterId) : ""} onChange={loadPurchase} />}
-        {purchase && <div className="text-sm text-muted-foreground sm:col-span-2">Supplier: {purchase.supplierName} · Bill: {purchase.billNo || "—"} · Original date: {new Date(purchase.purchaseDate).toLocaleDateString()}</div>}
+        {!id && (
+          <SearchSelectField
+            id="purchase"
+            label="Purchase"
+            required
+            className="sm:col-span-2"
+            options={purchaseOptions}
+            value={purchase?.purchaseMasterId}
+            onChange={loadPurchase}
+            disabled={loading}
+            placeholder={loading ? "Loading…" : "Choose a purchase"}
+            searchPlaceholder="Search invoice, bill, supplier or date"
+            emptyText="No purchase matches your search."
+          />
+        )}
+        {id && <div className="text-sm text-muted-foreground sm:col-span-2">Supplier: {purchase.supplierName} · Bill: {purchase.billNo || "—"} · Original date: {new Date(purchase.purchaseDate).toLocaleDateString()}</div>}
       </CardContent></Card>
       {purchase && <Card><CardHeader><CardTitle>Returnable items</CardTitle></CardHeader><CardContent className="space-y-3">
         {nothingLeft && <p className="rounded-md bg-muted p-3 text-sm">{purchase.details.length ? "All quantities on this purchase have already been returned." : "This purchase has no items to return."}</p>}

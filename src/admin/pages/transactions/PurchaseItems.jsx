@@ -3,7 +3,7 @@ import { useFormik } from "formik";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import DeleteDialog from "@/components/common/DeleteDialog";
-import { SelectField, TextField } from "@/components/common/FormField";
+import { SearchSelectField, SelectField, TextField } from "@/components/common/FormField";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -162,12 +162,14 @@ export default function PurchaseItems({
           noValidate
           className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-2 lg:grid-cols-4"
         >
-          <SelectField
+          <SearchSelectField
             id="line-product"
             label="Product"
             required
             className="sm:col-span-2"
             placeholder="Select product"
+            searchPlaceholder="Search name or SKU"
+            emptyText="No product matches your search."
             options={productOptions}
             {...bindSelect(lineForm, "productId")}
             onChange={selectProduct}

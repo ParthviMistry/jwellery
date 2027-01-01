@@ -15,19 +15,24 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { matchesWords } from "@/lib/table";
 import { cn } from "@/lib/utils";
 
+// Set clearable to false when picking the selected option again should keep it.
 const AutocompleteDropdown = ({
   options = [],
   value = null,
   onChange,
+  onClose,
   placeholder = "Select...",
   searchPlaceholder = "Search...",
   emptyText = "No results found.",
   disabled = false,
+  clearable = true,
   className = "",
   getOptionLabel = (option) => option?.label ?? "",
   getOptionValue = (option) => option?.value ?? "",
+  ...props
 }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -41,12 +46,10 @@ const AutocompleteDropdown = ({
   );
 
   const filteredOptions = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    if (!query) return options;
+    if (!search.trim()) return options;
 
     return options.filter((option) =>
-      String(getOptionLabel(option)).toLowerCase().includes(query)
+      matchesWords(String(getOptionLabel(option)), search)
     );
   }, [options, search, getOptionLabel]);
 
@@ -54,10 +57,15 @@ const AutocompleteDropdown = ({
     if (!open) setSearch("");
   }, [open]);
 
+  const handleOpenChange = (nextOpen) => {
+    setOpen(nextOpen);
+    if (!nextOpen) onClose?.();
+  };
+
   const handleSelect = (option) => {
     const optionValue = getOptionValue(option);
     const nextValue =
-      String(optionValue) === String(value) ? null : optionValue;
+      clearable && String(optionValue) === String(value) ? null : optionValue;
 
     onChange?.(nextValue, option);
     setOpen(false);
@@ -65,7 +73,7 @@ const AutocompleteDropdown = ({
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <Button
           type="button"
@@ -73,11 +81,14 @@ const AutocompleteDropdown = ({
           role="combobox"
           aria-expanded={open}
           disabled={disabled}
+          // Same as DatePicker: an error message from the previous field must not move this button mid-click.
+          onMouseDown={(event) => event.preventDefault()}
           className={cn(
             "w-full justify-between font-normal",
             !selectedOption && "text-muted-foreground",
             className
           )}
+          {...props}
         >
           <span className="truncate">
             {selectedOption
@@ -94,11 +105,15 @@ const AutocompleteDropdown = ({
         sideOffset={4}
         className="w-[var(--radix-popover-trigger-width)] min-w-[240px] p-0"
       >
-        <Command shouldFilter={false}>
+        <Command
+          shouldFilter={false}
+          defaultValue={selectedOption ? String(value) : undefined}
+        >
           <CommandInput
             value={search}
             onValueChange={setSearch}
             placeholder={searchPlaceholder}
+            className="bg-transparent px-2 outline-none"
           />
 
           <CommandList>
@@ -124,7 +139,7 @@ const AutocompleteDropdown = ({
                           selected ? "opacity-100" : "opacity-0"
                         )}
                       />
-                      <span className="truncate">{optionLabel}</span>
+                      <span className="min-w-0 break-words">{optionLabel}</span>
                     </CommandItem>
                   );
                 })}

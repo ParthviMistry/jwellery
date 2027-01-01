@@ -1,4 +1,5 @@
 import React from "react";
+import AutocompleteDropdown from "@/components/common/AutocompleteDropdown";
 import DateInput from "@/components/common/DateInput";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -135,6 +136,24 @@ export const SelectField = React.forwardRef(function SelectField(
     </Field>
   );
 });
+
+// A select with a search box in the list. Use it when there can be many options.
+// The search covers the option labels, so include everything a user may look for.
+export function SearchSelectField({ id, label, required, error, hint, className, onTouched, ...props }) {
+  return (
+    <Field id={id} label={label} required={required} error={error} hint={hint} className={className}>
+      <AutocompleteDropdown
+        id={id}
+        aria-required={required}
+        clearable={!required}
+        className={cn(error && invalidClass)}
+        onClose={onTouched}
+        {...getMessageProps(id, error, hint)}
+        {...props}
+      />
+    </Field>
+  );
+}
 
 export function SwitchField({ id, label, hint, checked, onChange, disabled, className }) {
   return (

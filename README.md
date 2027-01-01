@@ -2,7 +2,7 @@
 
 A React + Vite frontend for a white-label jewellery administration platform. The sibling `../Regnor-Backend` project contains the ASP.NET Core API and PostgreSQL/EF Core data layer.
 
-The application is a mix of API-backed and mock-data modules. Purchases, purchase returns, the product catalog, and inventory use the backend API. Several other screens (including dashboard, orders, sales, customers, and some master-data pages) still use local mock data and are not fully backed by the API.
+The application is a mix of API-backed and mock-data modules. Purchases, the product catalog, inventory, and the master-data pages use the backend API. Several other screens (including dashboard, orders, sales, customers, and coupons) still use local mock data and are not fully backed by the API.
 
 ## Tech stack
 
@@ -79,10 +79,10 @@ See `.ai/architecture/frontend.md` for detailed ownership rules.
 
 | Module           | Current implementation                                                                                                                                                                                                 |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purchases        | List, create/edit, detail, supplier and product selection, server-side totals, payment details, and stock receipt. New purchase numbers use `P-########` (eight digits, padded; grows to ten digits as needed).        |
-| Purchase returns | List, create, detail, returnable-quantity validation, proportional allocation of original discounts/tax, and stock adjustment. Refunds are recorded only when already received; the API does not initiate a refund.    |
+| Purchases        | Step-by-step entry: supplier bill, then items (each saved as it is added), then payment. Totals and `P-MMDDYYYY-####` invoice numbers come from the server. Purchases do not change stock. |
+| Purchase returns | Not available: the backend removed its purchase return endpoints. The list, form and detail screens stay in the admin, but can't load or save until the endpoints return. |
 | Products         | API-backed product list and create/edit form. Product records include SKU, name, category/catalog references, price, material, weight, image URLs, and active state. New products start at zero stock.                 |
-| Inventory        | API-backed stock view. Stock is adjusted by purchase, purchase edit/cancellation, and return transactions; manual stock adjustment is not exposed here.                                                                |
+| Inventory        | API-backed stock view. Purchases no longer adjust the stored stock; manual stock adjustment is not exposed here. |
 | Catalog API      | Backend endpoints and persistence exist for catalog masters such as categories, subcategories, product types, styles, and brands. Not every related frontend master/detail screen is connected to those endpoints yet. |
 
 Product detail and other modules may still display mock data; check the individual page implementation before relying on it as persisted backend data. For purchase-specific assumptions and API routes, see `../Regnor-Backend/docs/purchasing.md`.
