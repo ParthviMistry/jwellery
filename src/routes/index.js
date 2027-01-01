@@ -24,7 +24,7 @@ import ShapePage from "@/admin/pages/masters/ShapePage";
 import StonePage from "@/admin/pages/masters/StonePage";
 import MetalTypePage from "@/admin/pages/masters/MetalTypePage";
 import MetalColorPage from "@/admin/pages/masters/MetalColorPage";
-import MetalCaretPage from "@/admin/pages/masters/MetalCaretPage";
+import MetalCaratPage from "@/admin/pages/masters/MetalCaratPage";
 import CountryPage from "@/admin/pages/masters/CountryPage";
 import StatePage from "@/admin/pages/masters/StatePage";
 import CityPage from "@/admin/pages/masters/CityPage";
@@ -110,7 +110,7 @@ export const appRoutes = [
       { path: "stone/shape-master", element: createElement(ShapePage) },
       { path: "metal/metal-type", element: createElement(MetalTypePage) },
       { path: "metal/metal-color", element: createElement(MetalColorPage) },
-      { path: "metal/metal-caret", element: createElement(MetalCaretPage) },
+      { path: "metal/metal-carat", element: createElement(MetalCaratPage) },
       { path: "location/country", element: createElement(CountryPage) },
       { path: "location/state", element: createElement(StatePage) },
       { path: "location/city", element: createElement(CityPage) },

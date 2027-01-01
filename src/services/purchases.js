@@ -201,7 +201,7 @@ export async function deletePurchaseLine(purchaseDetailId) {
   }
 }
 
-// The backend has no purchase return endpoints at the moment, so no screen links to these.
+// The backend has no purchase return endpoints at the moment, so these fail until they return.
 export async function getPurchaseReturns(params = {}) {
   try {
     const response = await apiClient.get("/PurchaseReturn/GetPurchaseReturns", {

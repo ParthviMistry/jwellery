@@ -1,25 +1,17 @@
 import React from "react";
-import MasterPage from "@/components/common/MasterPage";
-import { metalTypes } from "@/data/mock/metalTypes";
+import MetalMasterPage from "@/components/common/MetalMasterPage";
 
-const columns = [
-  { key: "id", title: "ID", exportOnly: true },
-  { key: "name", title: "Name" },
-];
-
-const formFields = [
-  { key: "name", label: "Name", required: true, placeholder: "e.g. Gold" },
+const fields = [
+  { key: "name", label: "Name", placeholder: "e.g. Gold", maxLength: 100 },
 ];
 
 export default function MetalTypePage() {
   return (
-    <MasterPage
+    <MetalMasterPage
+      resource="types"
       title="Metal Type"
-      subtitle="Manage metal types used in product specifications."
-      resourceLabel="metal type"
-      initialData={metalTypes}
-      columns={columns}
-      formFields={formFields}
+      subtitle="Manage the metals used in your products."
+      fields={fields}
     />
   );
 }

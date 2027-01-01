@@ -72,7 +72,7 @@ function Shop() {
       ),
     ].sort((a, b) => a.localeCompare(b));
   const options = {
-    metal: values("metal", "metalType", "material"),
+    metal: values("metal"),
     stone: values("stone", "gemstone", "stoneType"),
     color: values("color", "colour"),
     size: values("size", "ringSize", "jewellerySize"),
@@ -125,7 +125,7 @@ function Shop() {
         (category === "All" ||
           String(p.category).toLowerCase() === category.toLowerCase()) &&
         matchesSubcategory &&
-        match("metal", ["metal", "metalType", "material"]) &&
+        match("metal", ["metal"]) &&
         match("stone", ["stone", "gemstone", "stoneType"]) &&
         match("color", ["color", "colour"]) &&
         match("size", ["size", "ringSize", "jewellerySize"]) &&

@@ -7,7 +7,7 @@ import { cleanList, normalize } from "@/storefront/utils/formatters";
 const Store = createContext(null);
 
 export function StoreProvider({ children }) {
-  const [products, setProducts] = useState(fallbackProducts),
+  const [products, setProducts] = useState(() => fallbackProducts.map(normalize)),
     [catalog, setCatalog] = useState({}),
     [apiState, setApiState] = useState("loading"),
     [apiError, setApiError] = useState("");

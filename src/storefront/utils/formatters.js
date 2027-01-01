@@ -13,6 +13,18 @@ export const productImage = (p) =>
 export const cleanList = (data) =>
   Array.isArray(data) ? data : data?.items || data?.data || [];
 
+// Describes the metal for customers, e.g. "18K Yellow Gold". Returns "" when none is set.
+export function getMetalLabel({ metalCarat, metalColor, metalType }) {
+  // "Yellow Gold" already says gold, so the type is only added when the color leaves it out.
+  const colorHasType =
+    metalColor &&
+    metalType &&
+    metalColor.toLowerCase().includes(metalType.toLowerCase());
+  return [metalCarat, metalColor, !colorHasType && metalType]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function normalize(p, i = 0) {
   return {
     ...p,
@@ -20,7 +32,9 @@ export function normalize(p, i = 0) {
     sku: p.sku || "",
     name: p.name || p.productName || "Untitled piece",
     category: p.category || p.categoryName || p.productType || "Jewellery",
-    material: p.material || "Fine finish",
+    // "metal" is what the shop filters by, and "material" is what customers read.
+    metal: p.metalType || p.material || "",
+    material: getMetalLabel(p) || p.material || "Fine finish",
     price: Number(p.price ?? p.unitPrice ?? 0),
     unitPrice: Number(p.unitPrice ?? p.price ?? 0),
     weight: Number(p.weight || 0),

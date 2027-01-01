@@ -10,6 +10,7 @@ import {
   Plus,
   ShoppingBag,
   Ticket,
+  Undo2,
   Users,
 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -43,6 +44,11 @@ const quickActions = [
     to: "/transactions/purchase-master/new",
     label: "New purchase",
     icon: PackagePlus,
+  },
+  {
+    to: "/transactions/purchase-return-master/new",
+    label: "New purchase return",
+    icon: Undo2,
   },
   { to: "/inventory", label: "Check stock", icon: Boxes },
   { to: "/coupons", label: "Manage coupons", icon: Ticket },

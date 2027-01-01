@@ -14,6 +14,7 @@ import ProductThumbnail from "@/components/common/ProductThumbnail";
 import { focusFirstError } from "@/lib/form";
 import { cn, formatCurrency } from "@/lib/utils";
 import { getCategoryItems } from "@/services/categories";
+import { getMetals } from "@/services/metals";
 import { getApiError, getProduct, saveProduct } from "@/services/purchases";
 import { getShapes } from "@/services/shapes";
 import { getStones } from "@/services/stones";
@@ -30,6 +31,9 @@ const initialForm = {
   brandId: "",
   stoneId: "",
   shapeId: "",
+  metalTypeId: "",
+  metalColorId: "",
+  metalCaratId: "",
   description: "",
   unitPrice: "",
   weight: "",
@@ -37,7 +41,7 @@ const initialForm = {
   isActive: true,
 };
 
-const emptyMasters = { categories: [], subcategories: [], types: [], styles: [], brands: [], stones: [], shapes: [] };
+const emptyMasters = { categories: [], subcategories: [], types: [], styles: [], brands: [], stones: [], shapes: [], metalTypes: [], metalColors: [], metalCarats: [] };
 
 // The form still works without these lists, so one failing doesn't block it.
 const optionalMasters = [
@@ -46,8 +50,16 @@ const optionalMasters = [
   { key: "brands", label: "brands", load: () => getCategoryItems("brands") },
   { key: "stones", label: "stones", load: getStones },
   { key: "shapes", label: "shapes", load: getShapes },
+  { key: "metalTypes", label: "metal types", load: () => getMetals("types") },
+  { key: "metalColors", label: "metal colors", load: () => getMetals("colors") },
+  { key: "metalCarats", label: "metal carats", load: () => getMetals("carats") },
 ];
 
+const getCaratLabel = (item) => `${item.name} · ${item.purity}`;
+const getCaratHint = (metalTypeId, metalCarats) => {
+  if (!metalTypeId) return "Choose a metal type first.";
+  return metalCarats.some((item) => item.isActive) ? undefined : "No carats are set up for this metal type.";
+};
 const toId = (value) => (value ? String(value) : "");
 const toNumberOrNull = (value) => (value ? Number(value) : null);
 const splitLinks = (text) => text.split(/\r?\n/).map((link) => link.trim()).filter(Boolean);
@@ -64,6 +76,9 @@ function toForm(product) {
     brandId: toId(product.brandId),
     stoneId: toId(product.stoneId),
     shapeId: toId(product.shapeId),
+    metalTypeId: toId(product.metalTypeId),
+    metalColorId: toId(product.metalColorId),
+    metalCaratId: toId(product.metalCaratId),
     description: product.description || "",
     unitPrice: String(product.price ?? product.unitPrice ?? ""),
     weight: String(product.weight ?? ""),
@@ -104,7 +119,7 @@ function buildOptions(items, selectedId, savedName, { isAvailable = (item) => it
 const steps = [
   { id: "basic", label: "Basic details", fields: ["name", "sku"] },
   { id: "classification", label: "Classification", fields: ["categoryId", "productTypeId"] },
-  { id: "pricing", label: "Price, weight and stone", fields: ["unitPrice", "weight"] },
+  { id: "pricing", label: "Price, metal and stone", fields: ["unitPrice", "weight"] },
   { id: "images", label: "Images", fields: [] },
   { id: "availability", label: "Availability", fields: [] },
 ];
@@ -405,6 +420,9 @@ export default function ProductForm() {
         brandId: toNumberOrNull(form.brandId),
         stoneId: toNumberOrNull(form.stoneId),
         shapeId: toNumberOrNull(form.shapeId),
+        metalTypeId: toNumberOrNull(form.metalTypeId),
+        metalColorId: toNumberOrNull(form.metalColorId),
+        metalCaratId: toNumberOrNull(form.metalCaratId),
         description: form.description.trim() || null,
         price: Number(form.unitPrice),
         weight: Number(form.weight || 0),
@@ -465,6 +483,7 @@ export default function ProductForm() {
   }
 
   const subcategories = masters.subcategories.filter((item) => String(item.categoryId) === form.categoryId);
+  const metalCarats = masters.metalCarats.filter((item) => String(item.metalTypeId) === form.metalTypeId);
 
   return (
     <div>
@@ -542,9 +561,30 @@ export default function ProductForm() {
               <SelectField id="style" label="Product style" options={buildOptions(masters.styles, form.productStyleId, product?.productStyle)} {...bindSelect("productStyleId")} />
             </StepPanel>
 
-            <StepPanel id="pricing" description="The selling price, metal weight and main stone.">
+            <StepPanel id="pricing" description="The selling price, weight, metal and main stone.">
               <TextField id="price" label="Price" required type="number" inputMode="decimal" min="0" step="0.01" prefix="₹" {...bind("unitPrice")} />
               <TextField id="weight" label="Weight" type="number" inputMode="decimal" min="0" step="0.001" suffix="g" {...bind("weight")} />
+              <SelectField
+                id="metal-type"
+                label="Metal type"
+                options={buildOptions(masters.metalTypes, form.metalTypeId, product?.metalType)}
+                {...bindSelect("metalTypeId")}
+                onChange={(value) => setForm((current) => ({ ...current, metalTypeId: value, metalCaratId: "" }))}
+              />
+              <SelectField
+                id="metal-color"
+                label="Metal color"
+                options={buildOptions(masters.metalColors, form.metalColorId, product?.metalColor)}
+                {...bindSelect("metalColorId")}
+              />
+              <SelectField
+                id="metal-carat"
+                label="Metal carat"
+                hint={getCaratHint(form.metalTypeId, metalCarats)}
+                disabled={!form.metalTypeId}
+                options={buildOptions(metalCarats, form.metalCaratId, product?.metalCarat, { getLabel: getCaratLabel })}
+                {...bindSelect("metalCaratId")}
+              />
               <SelectField
                 id="stone"
                 label="Stone"

@@ -45,7 +45,7 @@ export const navigation = [
     children: [
       { to: "/metal/metal-type", label: "Metal Type" },
       { to: "/metal/metal-color", label: "Metal Color" },
-      { to: "/metal/metal-caret", label: "Metal Caret" },
+      { to: "/metal/metal-carat", label: "Metal Carat" },
     ],
   },
   {
@@ -62,9 +62,24 @@ export const navigation = [
       { to: "/transactions/sales-return-master", label: "Sales Return Master" },
     ],
   },
-  { section: "Trade and stock", to: "/orders", label: "Orders", icon: ShoppingBag },
-  { section: "Trade and stock", to: "/inventory", label: "Inventory", icon: Boxes },
-  { section: "Trade and stock", to: "/coupons", label: "Coupons", icon: Ticket },
+  {
+    section: "Trade and stock",
+    to: "/orders",
+    label: "Orders",
+    icon: ShoppingBag,
+  },
+  {
+    section: "Trade and stock",
+    to: "/inventory",
+    label: "Inventory",
+    icon: Boxes,
+  },
+  {
+    section: "Trade and stock",
+    to: "/coupons",
+    label: "Coupons",
+    icon: Ticket,
+  },
   { section: "Manage", to: "/reports", label: "Reports", icon: BarChart3 },
   {
     section: "Manage",
@@ -124,14 +139,20 @@ export const pageTitles = {
 
 const entries = navigation.flatMap((item) =>
   item.children
-    ? item.children.map((child) => ({ to: child.to, crumbs: [item.label, child.label] }))
+    ? item.children.map((child) => ({
+        to: child.to,
+        crumbs: [item.label, child.label],
+      }))
     : [{ to: item.to, crumbs: [item.label] }],
 );
 
 // The navigation entry a path belongs to; the most specific one wins.
 function findEntry(pathname) {
   return entries
-    .filter(({ to }) => pathname === to || (to !== "/" && pathname.startsWith(`${to}/`)))
+    .filter(
+      ({ to }) =>
+        pathname === to || (to !== "/" && pathname.startsWith(`${to}/`)),
+    )
     .sort((a, b) => b.to.length - a.to.length)[0];
 }
 
