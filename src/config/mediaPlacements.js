@@ -30,6 +30,11 @@ export const mediaPlacements = [
     label: "Home: Follow the little things",
     hint: "5 image links, from left to right. Phones show the first 3.",
   },
+  {
+    value: "shop-banner",
+    label: "Shop: banner",
+    hint: "1 image link. Use a wide photo with the jewellery on the right, because the heading covers the left.",
+  },
 ];
 
 export const getMediaPlacement = (value) =>

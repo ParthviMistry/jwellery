@@ -38,7 +38,6 @@ const DialogContent = React.forwardRef(
           "gap-4 rounded-lg border border-border",
           "bg-card p-6 shadow-overlay",
           "max-h-[90vh] overflow-y-auto",
-          "scrollbar-thin",
           "data-[state=open]:animate-in",
           "data-[state=closed]:animate-out",
           "data-[state=closed]:fade-out-0",

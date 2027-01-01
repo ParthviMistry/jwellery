@@ -47,6 +47,7 @@
   --gold: #a88753;
   --serif: "Playfair Display", Georgia, serif;
   --sans: "DM Sans", Arial, sans-serif;
+  --gutter: 4vw; /* space at the left and right edges of every page; phones set their own */
 }
 .storefront-shell {
   scroll-behavior: smooth;
@@ -79,7 +80,7 @@
   object-fit: cover;
 }
 .storefront-shell .announcement {
-  height: 36px;
+  height: 28px;
   background: #28251f;
   color: #e9e2d6;
   display: flex;
@@ -90,8 +91,8 @@
   letter-spacing: 1.35px;
 }
 .storefront-shell .header {
-  height: 86px;
-  padding: 0 5.2%;
+  height: 54px;
+  padding: 0 var(--gutter);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -102,7 +103,7 @@
 }
 .storefront-shell .store-logo {
   width: auto;
-  height: 48px;
+  height: 34px;
 }
 .storefront-shell .store-logo-link {
   flex-shrink: 0;
@@ -132,7 +133,7 @@
 .storefront-shell .desktop-nav a:hover:after {
   content: "";
   position: absolute;
-  bottom: 23px;
+  bottom: 9px;
   left: 0;
   right: 0;
   height: 1px;
@@ -182,13 +183,13 @@
 }
 .storefront-shell .mega {
   position: absolute;
-  top: 85px;
+  top: 53px;
   left: 0;
   right: 0;
   background: #fbfaf7;
   border-top: 1px solid var(--line);
   box-shadow: 0 18px 25px #00000012;
-  padding: 34px 8%;
+  padding: 34px var(--gutter);
   display: grid;
   grid-template-columns: 1fr 1.3fr 1.3fr;
   gap: 35px;
@@ -249,11 +250,11 @@
 .storefront-shell .search-panel {
   position: absolute;
   z-index: 35;
-  top: 122px;
+  top: 82px;
   left: 0;
   right: 0;
   background: #f5f1e9;
-  padding: 22px 9%;
+  padding: 22px var(--gutter);
   display: flex;
   gap: 15px;
   align-items: center;
@@ -280,17 +281,19 @@
 .storefront-shell .mobile-bottom {
   display: none;
 }
+/* Shrinks on short screens so the whole banner shows below the 82px top bar and header. */
 .storefront-shell .hero {
-  min-height: 590px;
+  --hero-height: clamp(440px, calc(100svh - 82px), 590px);
+  min-height: var(--hero-height);
   background: #f1ede5;
   display: grid;
   grid-template-columns: 47% 53%;
-  padding-left: 10%;
+  padding-left: var(--gutter);
   position: relative;
   overflow: hidden;
 }
 .storefront-shell .hero-copy {
-  padding: 104px 20px 48px 0;
+  padding: clamp(44px, 11svh, 104px) 20px 76px 0;
   position: relative;
   z-index: 2;
 }
@@ -373,7 +376,7 @@
   align-items: center;
   gap: 12px;
   position: absolute;
-  bottom: 40px;
+  bottom: clamp(24px, 4.5svh, 40px);
   left: 0;
   font-size: 12px;
   letter-spacing: 1.6px;
@@ -386,7 +389,7 @@
 }
 .storefront-shell .hero-visual {
   position: relative;
-  min-height: 590px;
+  min-height: var(--hero-height);
 }
 .storefront-shell .hero-main {
   width: 100%;
@@ -397,7 +400,7 @@
 }
 .storefront-shell .hero-inset {
   position: absolute;
-  bottom: 45px;
+  bottom: clamp(24px, 5svh, 45px);
   left: -68px;
   width: 165px;
   height: 200px;
@@ -417,7 +420,7 @@
 .storefront-shell .hero-side-label {
   position: absolute;
   right: 19px;
-  top: 50%;
+  bottom: 24px;
   writing-mode: vertical-rl;
   white-space: nowrap;
   color: #fff;
@@ -447,7 +450,7 @@
   stroke-width: 1.3;
 }
 .storefront-shell .section {
-  padding: 100px 8.5%;
+  padding: 100px var(--gutter);
 }
 .storefront-shell .section-heading {
   display: flex;
@@ -544,15 +547,6 @@
 .storefront-shell .product-card:hover .product-image > a img {
   transform: scale(1.035);
 }
-.storefront-shell .product-tag {
-  position: absolute;
-  top: 13px;
-  left: 13px;
-  background: #fbfaf7dd;
-  padding: 7px 9px;
-  font-size: 11px;
-  letter-spacing: 1.2px;
-}
 .storefront-shell .wish {
   position: absolute;
   right: 13px;
@@ -636,7 +630,7 @@
   max-height: 560px;
 }
 .storefront-shell .story-copy {
-  padding: 95px 12%;
+  padding: 95px 8%;
   position: relative;
   overflow: hidden;
 }
@@ -665,7 +659,7 @@
 }
 .storefront-shell .editorial-section {
   display: grid;
-  grid-template-columns: 38% 62%;
+  grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
   align-items: center;
   gap: 40px;
 }
@@ -693,7 +687,7 @@
   min-height: 440px;
 }
 .storefront-shell .trade-banner > div {
-  padding: 70px 14%;
+  padding: 70px 8% 70px var(--gutter);
 }
 .storefront-shell .trade-banner h2 {
   font: 47px/1.1 var(--serif);
@@ -717,7 +711,7 @@
 }
 .storefront-shell .instagram-section {
   text-align: center;
-  padding: 85px 7%;
+  padding: 85px var(--gutter);
 }
 .storefront-shell .instagram-section h2 {
   font: 34px var(--serif);
@@ -741,7 +735,7 @@
 .storefront-shell .footer {
   background: #282620;
   color: #f3eee5;
-  padding: 65px 8% 20px;
+  padding: 65px var(--gutter) 20px;
 }
 .storefront-shell .footer-main {
   display: grid;
@@ -821,7 +815,7 @@
   letter-spacing: 1.2px;
 }
 .storefront-shell .page-shell {
-  padding: 0 8.5% 90px;
+  padding: 0 var(--gutter) 90px;
   min-height: 50vh;
 }
 .storefront-shell .breadcrumbs {
@@ -924,16 +918,6 @@
   padding: 10px;
   border: 1px solid var(--line);
   min-width: 170px;
-}
-.storefront-shell .shop-count {
-  display: flex;
-  justify-content: space-between;
-  padding: 17px 0;
-  font-size: 12px;
-  color: #8e877d;
-}
-.storefront-shell .shop-count span:last-child {
-  letter-spacing: 1.5px;
 }
 .storefront-shell .shop-grid {
   row-gap: 38px;
@@ -1436,7 +1420,7 @@
   min-height: 550px;
 }
 .storefront-shell .wholesale-hero > div {
-  padding: 90px 13%;
+  padding: 90px 8% 90px var(--gutter);
 }
 .storefront-shell .wholesale-hero h1 {
   font-size: 58px;
@@ -1485,7 +1469,7 @@
 }
 .storefront-shell .trade-process {
   background: #f0ece4;
-  padding: 80px 12%;
+  padding: 80px var(--gutter);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10%;
@@ -1578,7 +1562,7 @@
   max-height: 720px;
 }
 .storefront-shell .content-copy {
-  padding: 100px 13%;
+  padding: 100px 8%;
   align-self: center;
 }
 .storefront-shell .content-copy h1 {
@@ -1628,15 +1612,23 @@
   .storefront-shell .header {
     padding: 0 3%;
   }
-  .storefront-shell .editorial-section {
-    grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+  .storefront-shell .shop-toolbar {
+    gap: 18px;
+  }
+  .storefront-shell .category-tabs {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+  }
+  .storefront-shell .category-tabs button.selected:after {
+    bottom: 0;
   }
   .storefront-shell .cart-layout {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     gap: 4%;
   }
   .storefront-shell .store-logo {
-    height: 38px;
+    height: 32px;
   }
   .storefront-shell .desktop-nav {
     gap: 12px;
@@ -1651,20 +1643,20 @@
     gap: 8px;
   }
   .storefront-shell .section {
-    padding: 75px 5%;
+    padding: 75px var(--gutter);
   }
   .storefront-shell .page-shell {
-    padding-left: 5%;
-    padding-right: 5%;
+    padding-left: var(--gutter);
+    padding-right: var(--gutter);
   }
   .storefront-shell .product-image {
     height: 270px;
   }
   .storefront-shell .hero {
-    padding-left: 7%;
+    padding-left: var(--gutter);
   }
   .storefront-shell .hero-copy {
-    padding-top: 85px;
+    padding-top: clamp(44px, 11svh, 85px);
   }
   .storefront-shell .footer-main {
     gap: 25px;
@@ -1675,7 +1667,7 @@
 }
 @media (max-width: 760px) {
   .storefront-shell .store-logo {
-    height: 32px;
+    height: 28px;
   }
   .storefront-shell .desktop-nav {
     gap: 8px;
@@ -1686,19 +1678,20 @@
     padding-bottom: 62px;
   }
   .storefront-shell .announcement {
-    height: 44px;
-    padding: 0 16px;
-    text-align: center;
-    line-height: 1.4;
+    padding: 0 12px;
     font-size: 11px;
-    letter-spacing: 0.7px;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+  }
+  .storefront-shell .announcement-extra {
+    display: none;
   }
   .storefront-shell .header {
-    height: 66px;
+    height: 48px;
     padding: 0 17px;
   }
   .storefront-shell .store-logo {
-    height: 38px;
+    height: 30px;
   }
   .storefront-shell .desktop-nav,
   .storefront-shell .desktop-only,
@@ -1768,7 +1761,7 @@
     stroke-width: 1.4;
   }
   .storefront-shell .search-panel {
-    top: 110px;
+    top: 76px;
     padding: 15px;
   }
   .storefront-shell .hero {
@@ -1807,6 +1800,7 @@
   }
   .storefront-shell .hero-side-label {
     top: 24px;
+    bottom: auto;
   }
   .storefront-shell .hero-inset img {
     height: 105px;
@@ -1863,12 +1857,6 @@
   }
   .storefront-shell .product-image {
     height: 230px;
-  }
-  .storefront-shell .product-tag {
-    font-size: 11px;
-    left: 7px;
-    top: 7px;
-    padding: 6px;
   }
   .storefront-shell .wish {
     right: 7px;
@@ -1989,6 +1977,7 @@
     flex-direction: column;
   }
   .storefront-shell .category-tabs {
+    flex-wrap: nowrap;
     gap: 17px;
     overflow: auto;
     width: 100%;
@@ -2011,9 +2000,6 @@
   .storefront-shell .filter-panel select,
   .storefront-shell .filter-panel input {
     min-width: 130px;
-  }
-  .storefront-shell .shop-count {
-    padding: 14px 0;
   }
   .storefront-shell .product-detail {
     grid-template-columns: 1fr;
@@ -2189,7 +2175,6 @@
 .storefront-shell .product-card:hover .product-image:after {
   transform: translateX(125%);
 }
-.storefront-shell .product-tag,
 .storefront-shell .wish,
 .storefront-shell .quick-add {
   z-index: 3;
@@ -2488,15 +2473,6 @@
   text-decoration: underline;
   color: #8b7048;
 }
-.storefront-shell .shop-count > span:first-child strong {
-  font-size: 15px;
-  font-weight: 500;
-  color: #302b25;
-}
-.storefront-shell .shop-count small {
-  font-size: 12px;
-  color: #968d80;
-}
 @media (max-width: 1000px) {
   .storefront-shell .filter-groups {
     grid-template-columns: 1fr 1fr;
@@ -2544,7 +2520,23 @@
     display: none;
   }
 }
+/* Storefront scrollbar colours; the shape is in index.css. The page scrolls on <html>, hence :has(). */
+html:has(.storefront-shell) {
+  --scrollbar-thumb: #c9bda9;
+  --scrollbar-thumb-hover: #a88753;
+  --scrollbar-track: #fbfaf7;
+  scroll-behavior: smooth;
+}
+html:has(.storefront-shell[data-theme="dark"]) {
+  --scrollbar-thumb: #5a5145;
+  --scrollbar-thumb-hover: #c7a977;
+  --scrollbar-track: #181714;
+  color-scheme: dark; /* also makes Chrome repaint the scrollbar when the theme is switched */
+}
 @media (prefers-reduced-motion: reduce) {
+  html:has(.storefront-shell) {
+    scroll-behavior: auto;
+  }
   .storefront-shell *,
   .storefront-shell *:before,
   .storefront-shell *:after {
@@ -2571,8 +2563,6 @@
   top: 18px;
   max-height: calc(100vh - 36px);
   overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #c9bda9 transparent;
 }
 .storefront-shell .sidebar-top {
   display: flex;
@@ -2739,9 +2729,6 @@
 .storefront-shell .shop-results {
   min-width: 0;
 }
-.storefront-shell .shop-results .shop-count {
-  padding: 0 0 16px;
-}
 .storefront-shell .shop-results .shop-grid {
   margin-top: 0;
 }
@@ -2831,9 +2818,6 @@
   }
   .storefront-shell .mobile-filter-trigger {
     display: inline-flex !important;
-  }
-  .storefront-shell .shop-results .shop-count {
-    padding: 4px 0 14px;
   }
   .storefront-shell .filter-overlay {
     position: fixed;
@@ -2945,7 +2929,7 @@
 
 /* Storefront experience refinements */
 .storefront-shell .product-image {
-  height: clamp(210px, 25vw, 285px);
+  height: clamp(210px, 22.5vw, 400px);
 }
 .storefront-shell .product-image-secondary {
   z-index: 1;
@@ -2994,10 +2978,9 @@
   z-index: 2;
 }
 .storefront-shell .shop-intro {
-  max-width: 1060px;
   min-height: 0;
-  margin: 20px auto 30px;
-  padding: 38px clamp(24px, 6vw, 76px);
+  margin: 20px 0 30px;
+  padding: 38px 0;
   text-align: left;
 }
 .storefront-shell .shop-intro h1 {
@@ -3316,7 +3299,6 @@
 }
 .storefront-shell[data-theme="dark"] .sidebar-group-title,
 .storefront-shell[data-theme="dark"] .sidebar-option,
-.storefront-shell[data-theme="dark"] .shop-count,
 .storefront-shell[data-theme="dark"] .breadcrumbs {
   color: #d8d1c6;
 }
@@ -3386,7 +3368,6 @@
 .storefront-shell[data-theme="dark"] .content-copy {
   color: var(--ink);
 }
-.storefront-shell[data-theme="dark"] .product-tag,
 .storefront-shell[data-theme="dark"] .wish,
 .storefront-shell[data-theme="dark"] .quick-add {
   background: #211f1bef;
@@ -3402,7 +3383,7 @@
         1.2fr
       );
     gap: 20px;
-    padding: 28px 5%;
+    padding: 28px var(--gutter);
   }
 }
 @media (max-width: 700px) {
@@ -3622,6 +3603,12 @@
   }
 }
 
+@media (max-width: 360px) {
+  .storefront-shell .section-heading {
+    flex-wrap: wrap;
+  }
+}
+
 @media (max-width: 480px) {
   .storefront-shell .login-stone {
     right: -160px;
@@ -3695,4 +3682,248 @@
 .storefront-shell .account-form input,
 .storefront-shell .account-form select {
   color: #26231f;
+}
+
+/* Dark theme: panels and text that kept their light-theme colours */
+.storefront-shell[data-theme="dark"] .cart-drawer,
+.storefront-shell[data-theme="dark"] .account-card,
+.storefront-shell[data-theme="dark"] .trade-process,
+.storefront-shell[data-theme="dark"] .form-success {
+  background: #24211c;
+}
+.storefront-shell[data-theme="dark"] .hero-inset,
+.storefront-shell[data-theme="dark"] .detail-main-image {
+  background: #302c26;
+}
+.storefront-shell[data-theme="dark"] .trade-process li,
+.storefront-shell[data-theme="dark"] .form-tabs {
+  border-color: var(--line);
+}
+.storefront-shell[data-theme="dark"] .category-tabs button.selected,
+.storefront-shell[data-theme="dark"] .form-tabs button.active,
+.storefront-shell[data-theme="dark"] .breadcrumbs a,
+.storefront-shell[data-theme="dark"] .content-copy .lead {
+  color: var(--ink);
+}
+.storefront-shell[data-theme="dark"] .hero-note,
+.storefront-shell[data-theme="dark"] .category-tabs button:not(.selected),
+.storefront-shell[data-theme="dark"] .form-tabs button:not(.active),
+.storefront-shell[data-theme="dark"] .sort-control,
+.storefront-shell[data-theme="dark"] .sidebar-top h3 small,
+.storefront-shell[data-theme="dark"] .sidebar-group-title > svg,
+.storefront-shell[data-theme="dark"] .price-fields label span,
+.storefront-shell[data-theme="dark"] .price-range-note,
+.storefront-shell[data-theme="dark"] .price-dash,
+.storefront-shell[data-theme="dark"] .active-filters,
+.storefront-shell[data-theme="dark"] .detail-desc,
+.storefront-shell[data-theme="dark"] .detail-perks,
+.storefront-shell[data-theme="dark"] .detail-accordion p,
+.storefront-shell[data-theme="dark"] .content-copy p:not(.lead),
+.storefront-shell[data-theme="dark"] .drawer-head h2 small,
+.storefront-shell[data-theme="dark"] .drawer-bottom > p,
+.storefront-shell[data-theme="dark"] .order-summary > p,
+.storefront-shell[data-theme="dark"] .cart-line > div > span,
+.storefront-shell[data-theme="dark"] .trade-process li p,
+.storefront-shell[data-theme="dark"] .benefit-grid p,
+.storefront-shell[data-theme="dark"] .trade-form-section > div:first-child p,
+.storefront-shell[data-theme="dark"] .form-success p,
+.storefront-shell[data-theme="dark"] .quick-panel p,
+.storefront-shell[data-theme="dark"] .muted {
+  color: var(--muted);
+}
+.storefront-shell[data-theme="dark"] .eyebrow,
+.storefront-shell[data-theme="dark"] .sidebar-clear,
+.storefront-shell[data-theme="dark"] .text-btn,
+.storefront-shell[data-theme="dark"] .active-filters .clear-inline {
+  color: var(--gold);
+}
+.storefront-shell[data-theme="dark"] .qty-control .remove {
+  color: #e0a294;
+}
+.storefront-shell[data-theme="dark"] .icon-btn i {
+  color: #1b1915;
+}
+.storefront-shell[data-theme="dark"] .account-form input,
+.storefront-shell[data-theme="dark"] .account-form select,
+.storefront-shell[data-theme="dark"] .trade-form input,
+.storefront-shell[data-theme="dark"] .trade-form textarea {
+  background: #1b1a17;
+  border-color: #4b4439;
+  color: var(--ink);
+}
+.storefront-shell[data-theme="dark"] .mega-feature .eyebrow {
+  color: #fff;
+}
+@media (min-width: 701px) {
+  /* The intro is a filled box in the dark theme, so its text needs space at the sides. */
+  .storefront-shell[data-theme="dark"] .shop-intro {
+    padding-left: var(--gutter);
+    padding-right: var(--gutter);
+  }
+}
+/* A section inside a page that already has side spacing must not add it again. */
+.storefront-shell .page-shell .section {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Shop banner: a slim photo across the full width, with the heading on it */
+.storefront-shell .shop-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: clamp(120px, 20.5svh, 220px);
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 0 var(--gutter);
+  background: #14110e;
+  color: #fff;
+}
+.storefront-shell .shop-banner img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: 75% 50%;
+  animation: shop-banner-zoom 12s ease-in-out infinite alternate;
+}
+/* A soft band of light that crosses the photo now and then */
+.storefront-shell .shop-banner:before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  width: 30%;
+  background: linear-gradient(100deg, transparent, #fff6dc59, transparent);
+  transform: translateX(-110%);
+  animation: shop-banner-shine 7s ease-in-out 1.2s infinite;
+}
+/* The text rises in, one line after another */
+.storefront-shell .shop-banner > :where(:not(img)) {
+  animation: shop-banner-rise 0.7s ease-out backwards;
+}
+.storefront-shell .shop-banner > h1 {
+  animation-delay: 0.12s;
+}
+.storefront-shell .shop-banner > p {
+  animation-delay: 0.24s;
+}
+@keyframes shop-banner-zoom {
+  to {
+    transform: scale(1.12);
+  }
+}
+@keyframes shop-banner-shine {
+  35%,
+  to {
+    transform: translateX(340%);
+  }
+}
+@keyframes shop-banner-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.storefront-shell .shop-banner:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #14110ef2 20%, #14110e99 42%, transparent 62%);
+}
+.storefront-shell .shop-banner .breadcrumbs,
+.storefront-shell .shop-banner .breadcrumbs a {
+  padding: 0;
+  color: #e4ddd2;
+}
+.storefront-shell .shop-banner h1 {
+  margin: 4px 0 2px;
+  font: 400 clamp(32px, 3vw, 46px) / 1.2 var(--serif);
+}
+.storefront-shell .shop-banner h1 em {
+  color: #d9bb88;
+}
+.storefront-shell .shop-banner p {
+  margin: 0;
+  font-size: 14px;
+  color: #e4ddd2;
+}
+.storefront-shell .shop-count {
+  font-size: 13px;
+  color: #6f685e;
+  white-space: nowrap;
+}
+.storefront-shell[data-theme="dark"] .shop-count {
+  color: var(--muted);
+}
+@media (max-width: 1000px) {
+  .storefront-shell .shop-banner {
+    height: 150px;
+  }
+  .storefront-shell .shop-page .category-tabs {
+    column-gap: 16px;
+  }
+  .storefront-shell .shop-page .sort-control span {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .storefront-shell .shop-banner {
+    margin: 0 -17px 14px;
+    padding: 0 17px;
+  }
+  .storefront-shell .shop-banner:after {
+    background: #14110e99;
+  }
+}
+
+/* Shop page: everything above the products stays compact, so the first row fits on the opening screen */
+@media (min-width: 701px) {
+  .storefront-shell .shop-page .shop-toolbar {
+    padding: 7px 0 6px;
+  }
+  .storefront-shell .shop-page .category-tabs button.selected:after {
+    bottom: -7px;
+  }
+  .storefront-shell .shop-page .shop-two-column {
+    margin-top: 8px;
+    column-gap: 16px;
+  }
+  .storefront-shell .shop-page .shop-grid {
+    column-gap: 12px;
+  }
+  /* 403px is everything on the opening screen except the photo. */
+  .storefront-shell .shop-page .product-image {
+    height: clamp(180px, calc(100svh - 403px), min(22.5vw, 400px));
+  }
+  /* The price sits beside the stock note, which leaves the name the full width. */
+  .storefront-shell .shop-page .product-meta {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 4px;
+    padding: 10px 0;
+  }
+  .storefront-shell .shop-page .product-meta > div {
+    display: contents;
+  }
+  .storefront-shell .shop-page .product-category,
+  .storefront-shell .shop-page .product-name {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .storefront-shell .shop-page .product-category {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .storefront-shell .shop-page .stock-note {
+    margin: 0;
+    letter-spacing: 0;
+  }
 }

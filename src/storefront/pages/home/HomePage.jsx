@@ -14,16 +14,16 @@ import { productImage } from "@/storefront/utils/formatters";
 import { collections } from "@/storefront/data/mockData";
 import ProductCard from "@/storefront/components/ProductCard";
 import SectionHeading from "@/storefront/components/SectionHeading";
-import HomePhoto from "@/storefront/components/HomePhoto";
-import { standardHomePhotos } from "@/storefront/data/homePhotos";
-import { useHomePhotos } from "@/storefront/hooks/useHomePhotos";
+import PlacedPhoto from "@/storefront/components/PlacedPhoto";
+import { standardPhotos } from "@/storefront/data/standardPhotos";
+import { usePlacedPhotos } from "@/storefront/hooks/usePlacedPhotos";
 import Footer from "@/storefront/components/Footer";
 
 function Home() {
   const s = useStore(),
     featured = s.products.slice(0, 4),
     [concept, setConcept] = useState(0);
-  const photos = useHomePhotos();
+  const photos = usePlacedPhotos();
   const concepts = [
     {
       name: "Editorial",
@@ -126,14 +126,13 @@ function Home() {
               </Link>
             </div>
             <div className="hero-note">
-              <span>0{concept + 1} — 03</span>
               <div />
               <span>{concepts[concept].note}</span>
             </div>
           </div>
           <div className="hero-visual">
             {concepts[concept].hasHeroPhotos ? (
-              <HomePhoto
+              <PlacedPhoto
                 className="hero-main"
                 photos={photos}
                 placement="home-hero"
@@ -148,7 +147,7 @@ function Home() {
             )}
             <div className="hero-inset">
               {concepts[concept].hasHeroPhotos ? (
-                <HomePhoto
+                <PlacedPhoto
                   photos={photos}
                   placement="home-hero"
                   index={1}
@@ -202,7 +201,7 @@ function Home() {
                 key={c.name}
                 to={`/shop?category=${c.category}`}
               >
-                <HomePhoto
+                <PlacedPhoto
                   photos={photos}
                   placement="home-collections"
                   index={i}
@@ -233,7 +232,7 @@ function Home() {
         </section>
         <section className="story-band home-reveal">
           <div className="story-image">
-            <HomePhoto photos={photos} placement="home-story" />
+            <PlacedPhoto photos={photos} placement="home-story" />
           </div>
           <div className="story-copy">
             <span className="eyebrow">A DIFFERENT KIND OF FOREVER</span>
@@ -270,8 +269,8 @@ function Home() {
             </Link>
           </div>
           <div className="editorial-photos">
-            <HomePhoto photos={photos} placement="home-journal" />
-            <HomePhoto photos={photos} placement="home-journal" index={1} />
+            <PlacedPhoto photos={photos} placement="home-journal" />
+            <PlacedPhoto photos={photos} placement="home-journal" index={1} />
           </div>
         </section>
         <section className="trade-banner home-reveal">
@@ -290,15 +289,15 @@ function Home() {
               Explore wholesale <ArrowUpRight size={15} />
             </Link>
           </div>
-          <HomePhoto photos={photos} placement="home-trade" />
+          <PlacedPhoto photos={photos} placement="home-trade" />
         </section>
         <section className="instagram-section home-reveal">
           <span className="eyebrow">THE WORLD OF REGNOR</span>
           <h2>Follow the little things.</h2>
           <p>@regnor.jewellery</p>
           <div className="insta-grid">
-            {standardHomePhotos["home-social"].map((link, index) => (
-              <HomePhoto
+            {standardPhotos["home-social"].map((link, index) => (
+              <PlacedPhoto
                 key={link}
                 photos={photos}
                 placement="home-social"

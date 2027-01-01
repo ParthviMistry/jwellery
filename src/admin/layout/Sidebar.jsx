@@ -182,7 +182,7 @@ export function SidebarContent({ onNavigate, collapsed = false, onToggleCollapse
         <nav
           aria-label="Main"
           className={cn(
-            "flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden pb-4 [scrollbar-color:rgb(255_255_255/0.25)_transparent] [scrollbar-width:thin]",
+            "flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden pb-4 [--scrollbar-thumb-hover:rgb(255_255_255/0.45)] [--scrollbar-thumb:rgb(255_255_255/0.25)]",
             collapsed ? "flex flex-col items-center px-2 pt-1" : "px-2.5",
           )}
         >

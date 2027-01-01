@@ -116,10 +116,10 @@ const MediaPage = () => {
         errors.mediaLink = "Add at least one media link or media path.";
       }
       if (values.placement && values.type !== "Image") {
-        errors.type = "The home page shows images only.";
+        errors.type = "The store pages show images only.";
       }
       if (values.placement && !splitValues(values.mediaLink).length) {
-        errors.mediaLink = "Add at least one image link for the home page.";
+        errors.mediaLink = "Add at least one image link to show on the store page.";
       }
       return errors;
     },
@@ -462,7 +462,7 @@ const MediaPage = () => {
         itemName="media"
         description={
           selectedMedia?.placement
-            ? "The home page will show its standard photos here instead."
+            ? "The store page will show its standard photos here instead."
             : "This media record will be removed if it is not assigned to a stone."
         }
         confirmDisabled={deleting}

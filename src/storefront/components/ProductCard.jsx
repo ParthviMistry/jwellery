@@ -47,7 +47,6 @@ function ProductCard({ p, index = 0 }) {
             />
           )}
         </Link>
-        <span className="product-tag">REGNOR EDIT</span>
         <button
           className={`wish ${s.wishlist.some((x) => String(x.id) === String(p.id)) ? "active" : ""}`}
           onClick={() => s.toggleWish(p)}

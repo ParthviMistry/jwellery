@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Search,
   X,
@@ -8,25 +8,34 @@ import {
   Gem,
   ChevronRight,
 } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useStore } from "@/storefront/context/StoreProvider";
 import { money } from "@/storefront/utils/formatters";
+import { usePlacedPhotos } from "@/storefront/hooks/usePlacedPhotos";
+import PlacedPhoto from "@/storefront/components/PlacedPhoto";
 import ProductCard from "@/storefront/components/ProductCard";
 import SectionHeading from "@/storefront/components/SectionHeading";
 import Footer from "@/storefront/components/Footer";
 
 function Shop() {
-  const s = useStore(),
-    loc = useLocation(),
-    params = new URLSearchParams(loc.search);
-  const [category, setCategory] = useState(params.get("category") || "All");
-  const [subcategory, setSubcategory] = useState(
-    params.get("subcategory") || "",
-  );
-  const [sort, setSort] = useState(
-    params.get("sort") === "new" ? "new" : "featured",
-  );
-  const [search, setSearch] = useState(params.get("search") || "");
+  const s = useStore();
+  const photos = usePlacedPhotos();
+  // These four live in the URL, so the header menu can show which one is open.
+  const [params, setParams] = useSearchParams();
+  const category = params.get("category") || "All";
+  const subcategory = params.get("subcategory") || "";
+  const sort = params.get("sort") || "featured";
+  const search = params.get("search") || "";
+  const updateParams = (changes) => {
+    const next = new URLSearchParams(params);
+    Object.entries(changes).forEach(([key, value]) =>
+      value ? next.set(key, value) : next.delete(key),
+    );
+    setParams(next, { replace: true });
+  };
+  const selectCategory = (name) =>
+    updateParams({ category: name === "All" ? "" : name, subcategory: "" });
+  const setSearch = (value) => updateParams({ search: value });
   const [minPrice, setMinPrice] = useState(""),
     [maxPrice, setMaxPrice] = useState("");
   const [availableOnly, setAvailableOnly] = useState(false),
@@ -54,12 +63,6 @@ function Shop() {
     availability: false,
     brand: false,
   });
-  useEffect(() => {
-    setCategory(params.get("category") || "All");
-    setSubcategory(params.get("subcategory") || "");
-    setSearch(params.get("search") || "");
-    setSort(params.get("sort") === "new" ? "new" : "featured");
-  }, [loc.search]);
   const values = (...keys) =>
     [
       ...new Set(
@@ -166,8 +169,7 @@ function Shop() {
     (maxPrice !== "" ? 1 : 0) +
     (search.trim() ? 1 : 0);
   const clear = () => {
-    setCategory("All");
-    setSubcategory("");
+    updateParams({ category: "", subcategory: "", search: "" });
     setFacets({
       metal: [],
       stone: [],
@@ -178,7 +180,6 @@ function Shop() {
       gender: [],
       brand: [],
     });
-    setSearch("");
     setAvailableOnly(false);
     setMinPrice("");
     setMaxPrice("");
@@ -218,7 +219,7 @@ function Shop() {
                         : facets[key]?.includes(v) || false
                     }
                     onChange={() =>
-                      key === "category" ? setCategory(v) : toggleFacet(key, v)
+                      key === "category" ? selectCategory(v) : toggleFacet(key, v)
                     }
                   />
                   <span className="check-ui" />
@@ -367,12 +368,12 @@ function Shop() {
   return (
     <>
       <main className="page-shell shop-page">
-        <div className="breadcrumbs">
-          <Link to="/">Home</Link>
-          <ChevronRight size={13} /> Shop
-        </div>
-        <div className="shop-intro">
-          <span className="eyebrow">THE REGNOR COLLECTION</span>
+        <div className="shop-banner">
+          <PlacedPhoto photos={photos} placement="shop-banner" />
+          <div className="breadcrumbs">
+            <Link to="/">Home</Link>
+            <ChevronRight size={13} /> Shop
+          </div>
           <h1>
             Find your <em>forever piece.</em>
           </h1>
@@ -384,16 +385,17 @@ function Shop() {
               <button
                 className={category === c ? "selected" : ""}
                 key={c}
-                onClick={() => {
-                  setCategory(c);
-                  setSubcategory("");
-                }}
+                onClick={() => selectCategory(c)}
               >
                 {c}
               </button>
             ))}
           </div>
           <div className="toolbar-right">
+            <span className="shop-count">
+              <strong>{list.length}</strong>{" "}
+              {list.length === 1 ? "piece" : "pieces"}
+            </span>
             <button
               className="filter-trigger mobile-filter-trigger"
               onClick={() => setMobileFilters(true)}
@@ -405,7 +407,14 @@ function Shop() {
             </button>
             <label className="sort-control">
               <span>Sort by</span>
-              <select value={sort} onChange={(e) => setSort(e.target.value)}>
+              <select
+                value={sort}
+                onChange={(e) =>
+                  updateParams({
+                    sort: e.target.value === "featured" ? "" : e.target.value,
+                  })
+                }
+              >
                 <option value="featured">Featured</option>
                 <option value="new">Newest</option>
                 <option value="price-low">Price: low to high</option>
@@ -417,30 +426,17 @@ function Shop() {
         <div className="shop-two-column">
           {sidebar}
           <div className="shop-results">
-            <div className="shop-count">
-              <span>
-                <strong>{list.length}</strong>{" "}
-                {list.length === 1 ? "piece" : "pieces"}{" "}
-                <small>to discover</small>
-              </span>
-              <span>MADE TO BE KEPT.</span>
-            </div>
             {activeCount > 0 && (
               <div className="active-filters">
                 <span>Applied:</span>
                 {category !== "All" && (
-                  <button
-                    onClick={() => {
-                      setCategory("All");
-                      setSubcategory("");
-                    }}
-                  >
+                  <button onClick={() => selectCategory("All")}>
                     {category}
                     <X size={12} />
                   </button>
                 )}
                 {subcategory && (
-                  <button onClick={() => setSubcategory("")}>
+                  <button onClick={() => updateParams({ subcategory: "" })}>
                     {subcategory}
                     <X size={12} />
                   </button>

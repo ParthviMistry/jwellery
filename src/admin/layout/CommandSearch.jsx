@@ -84,7 +84,7 @@ export default function CommandSearch() {
                 className="bg-transparent px-2 outline-none"
               />
             </div>
-            <CommandList className="max-h-[60vh] scrollbar-thin">
+            <CommandList className="max-h-[60vh]">
               <CommandEmpty>Nothing matches “{query}”.</CommandEmpty>
               <CommandGroup heading="Quick actions">
                 {actions.map((action) => (

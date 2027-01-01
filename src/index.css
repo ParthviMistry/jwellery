@@ -112,6 +112,40 @@
     font-variant-numeric: lining-nums;
   }
 
+  /* Thin, rounded scrollbars for the admin and the storefront. Set these colours on any element to change them. */
+  :root {
+    --scrollbar-thumb: #c9bda9;
+    --scrollbar-thumb-hover: #a88753;
+    --scrollbar-track: transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  /* Chrome takes the page scrollbar from <body> first, then <html>. */
+  html::-webkit-scrollbar-track,
+  body::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 8px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+  }
+  /* Firefox has no ::-webkit-scrollbar. Chrome would ignore the rules above if it saw these. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) transparent;
+    }
+  }
+
   ::selection {
     background-color: hsl(var(--brand-muted));
     color: hsl(var(--brand-foreground));
@@ -119,14 +153,6 @@
 }
 
 @layer utilities {
-  .scrollbar-thin::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  .scrollbar-thin::-webkit-scrollbar-thumb {
-    background-color: hsl(var(--border));
-    border-radius: 999px;
-  }
   .animate-page-in {
     animation: page-in 0.25s ease-out;
   }

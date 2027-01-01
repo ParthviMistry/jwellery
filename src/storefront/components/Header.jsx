@@ -13,7 +13,7 @@ import {
   Moon,
   Sun,
 } from "lucide-react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import BrandLogo from "@/components/common/BrandLogo";
 import { useStore } from "@/storefront/context/StoreProvider";
 import { productImage } from "@/storefront/utils/formatters";
@@ -34,6 +34,12 @@ function Header() {
     [term, setTerm] = useState(""),
     [mobile, setMobile] = useState(false);
   const nav = useNavigate();
+  const { pathname, search: query } = useLocation();
+  // NavLink only compares paths, so the /shop links check the URL's filters here.
+  const shopParams = new URLSearchParams(pathname === "/shop" ? query : "");
+  const openCategory = (shopParams.get("category") || "").toLowerCase();
+  const currentLink = (isCurrent) =>
+    isCurrent ? { className: "active", "aria-current": "page" } : {};
   const categories = useMemo(() => {
     const records = Array.isArray(s.catalog.categories)
       ? s.catalog.categories
@@ -108,8 +114,11 @@ function Header() {
   return (
     <>
       <div className="announcement">
-        COMPLIMENTARY SHIPPING ON ORDERS OVER ₹7,500 <span>·</span> THOUGHTFULLY
-        MADE, FOREVER WORN
+        COMPLIMENTARY SHIPPING ON ORDERS OVER ₹7,500
+        <span className="announcement-extra">·</span>
+        <span className="announcement-extra">
+          THOUGHTFULLY MADE, FOREVER WORN
+        </span>
       </div>
       <header className="header" onMouseLeave={() => setMega(false)}>
         <button
@@ -133,11 +142,20 @@ function Header() {
           >
             Shop <ChevronDown size={13} />
           </button>
-          <NavLink to="/shop?sort=new">New arrivals</NavLink>
+          <Link
+            to="/shop?sort=new"
+            {...currentLink(shopParams.get("sort") === "new" && !openCategory)}
+          >
+            New arrivals
+          </Link>
           {categories.slice(0, 2).map((category) => (
-            <NavLink key={category.name} to={categoryLink(category.name)}>
+            <Link
+              key={category.name}
+              to={categoryLink(category.name)}
+              {...currentLink(openCategory === category.name.toLowerCase())}
+            >
               {category.name}
-            </NavLink>
+            </Link>
           ))}
           <NavLink to="/our-story">Our story</NavLink>
         </nav>

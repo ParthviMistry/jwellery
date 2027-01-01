@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { standardHomePhotos } from "@/storefront/data/homePhotos";
+import { standardPhotos } from "@/storefront/data/standardPhotos";
 
-// One home page photo. photos comes from useHomePhotos.
-export default function HomePhoto({
+// One photo the admin can change on the Media page. photos comes from usePlacedPhotos.
+export default function PlacedPhoto({
   photos,
   placement,
   index = 0,
@@ -18,7 +18,7 @@ export default function HomePhoto({
     <img
       {...props}
       src={
-        link && link !== failedLink ? link : standardHomePhotos[placement][index]
+        link && link !== failedLink ? link : standardPhotos[placement][index]
       }
       alt={alt}
       onError={() => setFailedLink(link)}
