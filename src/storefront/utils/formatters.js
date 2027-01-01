@@ -5,6 +5,15 @@ export const money = (value, currency = "INR") =>
     maximumFractionDigits: 0,
   }).format(Number(value || 0));
 
+// Shows paise when there are any, so that a list of amounts adds up.
+export const exactMoney = (value, currency = "INR") =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: Number.isInteger(Number(value || 0)) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(Number(value || 0));
+
 export const FALLBACK_PRODUCT_IMAGE = "/fallback-product.svg";
 
 export const productImage = (p) =>

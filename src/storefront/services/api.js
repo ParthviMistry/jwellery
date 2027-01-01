@@ -22,7 +22,37 @@ export const api = {
     }
   },
   category: (resource) => getCategoryItems(resource),
+  // payload: { code, items: [{ productId, quantity }] }
+  applyCoupon: (payload) =>
+    request({ url: "/Coupon/ApplyCoupon", method: "post", data: payload }),
   cities: () => request({ url: "/City/GetAllCities" }),
+  loginCustomer: (payload) =>
+    request({ url: "/UserMaster/LoginUserMaster", method: "post", data: payload }),
+  cart: (userMasterId) =>
+    request({ url: `/CartDetail/GetCartDetailsByUserMasterId/${userMasterId}` }),
+  // payload: { userMasterId, productId, quantity }. Adds to the quantity already in the cart.
+  addCartDetail: (payload) =>
+    request({ url: "/CartDetail/AddCartDetail", method: "post", data: payload }),
+  // payload: { userMasterId, quantity }
+  updateCartDetail: (id, payload) =>
+    request({ url: `/CartDetail/UpdateCartDetail/${id}`, method: "put", data: payload }),
+  deleteCartDetail: (id, userMasterId) =>
+    request({
+      url: `/CartDetail/DeleteCartDetail/${id}`,
+      method: "delete",
+      params: { userMasterId },
+    }),
+  wishlist: (userMasterId) =>
+    request({ url: `/Wishlist/GetWishlistsByUserMasterId/${userMasterId}` }),
+  // payload: { userMasterId, productId }
+  addWishlist: (payload) =>
+    request({ url: "/Wishlist/AddWishlist", method: "post", data: payload }),
+  deleteWishlist: (id, userMasterId) =>
+    request({
+      url: `/Wishlist/DeleteWishlist/${id}`,
+      method: "delete",
+      params: { userMasterId },
+    }),
   registerCustomer: (payload) =>
     request({ url: "/UserMaster/AddUserMaster", method: "post", data: payload }),
 };

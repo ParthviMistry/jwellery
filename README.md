@@ -2,7 +2,7 @@
 
 A React + Vite frontend for a white-label jewellery administration platform. The sibling `../Regnor-Backend` project contains the ASP.NET Core API and PostgreSQL/EF Core data layer.
 
-The application is a mix of API-backed and mock-data modules. Purchases, the product catalog, inventory, and the master-data pages use the backend API. Several other screens (including dashboard, orders, sales, customers, and coupons) still use local mock data and are not fully backed by the API.
+The application is a mix of API-backed and mock-data modules. Purchases, the product catalog, inventory, coupons, and the master-data pages use the backend API. Several other screens (including dashboard, orders, sales, and customers) still use local mock data and are not fully backed by the API.
 
 ## Tech stack
 
@@ -80,9 +80,10 @@ See `.ai/architecture/frontend.md` for detailed ownership rules.
 | Module           | Current implementation                                                                                                                                                                                                 |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Purchases        | Step-by-step entry: supplier bill, then items (each saved as it is added), then payment. Totals and `P-MMDDYYYY-####` invoice numbers come from the server. Purchases do not change stock. |
-| Purchase returns | Not available: the backend removed its purchase return endpoints. The list, form and detail screens stay in the admin, but can't load or save until the endpoints return. |
+| Purchase returns | API-backed list, details, create, edit and delete. A return starts from a purchase and does not change stock. |
 | Products         | API-backed product list and create/edit form. Product records include SKU, name, category/catalog references, price, material, weight, image URLs, and active state. New products start at zero stock.                 |
 | Inventory        | API-backed stock view. Purchases no longer adjust the stored stock; manual stock adjustment is not exposed here. |
+| Coupons          | API-backed list and form, plus the coupon box on the shop's bag page. The server checks the code and works out the discount from its own prices. Uses and the usage limit wait for orders. |
 | Catalog API      | Backend endpoints and persistence exist for catalog masters such as categories, subcategories, product types, styles, and brands. Not every related frontend master/detail screen is connected to those endpoints yet. |
 
 Product detail and other modules may still display mock data; check the individual page implementation before relying on it as persisted backend data. For purchase-specific assumptions and API routes, see `../Regnor-Backend/docs/purchasing.md`.
@@ -234,7 +235,7 @@ Recommended local-only environment files:
 
 ## Security status
 
-The backend currently does not configure authentication or authorization middleware, and its API endpoints allow anonymous access. The admin login is a demo: `src/services/auth.js` checks one account from `src/data/mock/adminAccount.js` in the browser and hides the admin screens until it matches. The client site login works the same way, with `src/storefront/services/auth.js` and `src/storefront/data/customerAccount.js`. Neither secures API requests. Do not expose the backend to an untrusted network until authentication and role/permission checks are implemented and verified.
+The backend currently does not configure authentication or authorization middleware, and its API endpoints allow anonymous access. The admin login is a demo: `src/services/auth.js` checks one account from `src/data/mock/adminAccount.js` in the browser and hides the admin screens until it matches. The client site login (`src/storefront/services/auth.js`) checks the customer's password through `POST /api/UserMaster/LoginUserMaster`, but no token is issued, so the cart API trusts the customer ID it is sent. Neither login secures API requests. Do not expose the backend to an untrusted network until authentication and role/permission checks are implemented and verified.
 
 ## Git workflow
 

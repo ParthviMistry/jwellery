@@ -9,12 +9,19 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useStore } from "@/storefront/context/StoreProvider";
-import { money, productImage } from "@/storefront/utils/formatters";
+import { useCoupon } from "@/storefront/hooks/useCoupon";
+import { exactMoney, money, productImage } from "@/storefront/utils/formatters";
 import Footer from "@/storefront/components/Footer";
+import CouponBox from "@/storefront/pages/cart/CouponBox";
 
 function CartPage() {
   const s = useStore(),
-    subtotal = s.cart.reduce((a, x) => a + x.product.price * x.qty, 0);
+    coupon = useCoupon(s.cart),
+    bagTotal =
+      Math.round(
+        s.cart.reduce((a, x) => a + x.product.price * x.qty, 0) * 100,
+      ) / 100,
+    subtotal = coupon.applied?.subtotal ?? bagTotal;
   return (
     <>
       <main className="page-shell">
@@ -36,7 +43,7 @@ function CartPage() {
                   <img src={productImage(p)} />
                   <div>
                     <Link to={`/product/${p.id}`}>{p.name}</Link>
-                    <span>{p.material}</span>
+                    <span>{p.isActive ? p.material : "No longer available"}</span>
                     <div className="qty-control">
                       <button onClick={() => s.changeQty(p.id, qty - 1)}>
                         <Minus size={13} />
@@ -61,16 +68,31 @@ function CartPage() {
               <span className="eyebrow">ORDER SUMMARY</span>
               <div>
                 <span>Subtotal</span>
-                <b>{money(subtotal, s.currency)}</b>
+                <b>{exactMoney(subtotal, s.currency)}</b>
               </div>
+              {coupon.applied && (
+                <div className="summary-discount">
+                  <span>Discount ({coupon.applied.code})</span>
+                  <b>−{exactMoney(coupon.applied.discount, s.currency)}</b>
+                </div>
+              )}
               <div>
                 <span>Shipping</span>
                 <span>Calculated at checkout</span>
               </div>
+              <CouponBox coupon={coupon} />
               <div className="summary-total">
                 <span>Total</span>
-                <b>{money(subtotal, s.currency)}</b>
+                <b>
+                  {exactMoney(coupon.applied?.total ?? subtotal, s.currency)}
+                </b>
               </div>
+              {subtotal !== bagTotal && (
+                <p role="status">
+                  Some prices have changed since you added these pieces. The
+                  amounts here use today's prices.
+                </p>
+              )}
               <button
                 className="btn btn-dark full-btn"
                 onClick={() =>
@@ -90,8 +112,18 @@ function CartPage() {
         ) : (
           <div className="empty-state">
             <ShoppingBag />
-            <h3>Your bag is empty.</h3>
-            <p>Some things are too beautiful to leave behind.</p>
+            <h3>
+              {s.cartStatus === "loading"
+                ? "Loading your bag…"
+                : s.cartStatus === "error"
+                  ? "We couldn't load your bag."
+                  : "Your bag is empty."}
+            </h3>
+            <p>
+              {s.cartStatus === "error"
+                ? "Please refresh the page to try again."
+                : "Some things are too beautiful to leave behind."}
+            </p>
             <Link className="btn btn-dark" to="/shop">
               Explore the collection
             </Link>

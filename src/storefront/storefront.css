@@ -1231,6 +1231,80 @@
   font-size: 14px;
   border: 0;
 }
+.storefront-shell .order-summary .summary-discount {
+  color: #4c6b45;
+}
+.storefront-shell .coupon-box {
+  padding: 16px 0;
+  border-bottom: 1px solid #ddd5c8;
+  font-size: 12px;
+}
+.storefront-shell .coupon-box label {
+  display: block;
+  margin-bottom: 8px;
+}
+.storefront-shell .coupon-entry {
+  display: flex;
+  gap: 8px;
+}
+.storefront-shell .coupon-entry input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #b6a58c;
+  background: transparent;
+  text-transform: uppercase;
+}
+.storefront-shell .coupon-entry input::placeholder {
+  text-transform: none;
+}
+.storefront-shell .coupon-entry .btn {
+  min-height: 40px;
+}
+.storefront-shell .coupon-entry .btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.storefront-shell .coupon-error {
+  margin: 8px 0 0;
+  color: #a5372a;
+  line-height: 1.5;
+}
+.storefront-shell .coupon-applied {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #4c6b45;
+}
+.storefront-shell .coupon-applied span {
+  flex: 1;
+  line-height: 1.5;
+}
+.storefront-shell .coupon-applied svg {
+  flex: none;
+}
+.storefront-shell .coupon-applied button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-decoration: underline;
+}
+.storefront-shell[data-theme="dark"] .order-summary {
+  background: #27241f;
+}
+.storefront-shell[data-theme="dark"] .order-summary > div,
+.storefront-shell[data-theme="dark"] .coupon-box {
+  border-color: var(--line);
+}
+.storefront-shell[data-theme="dark"] .order-summary .summary-discount,
+.storefront-shell[data-theme="dark"] .coupon-applied {
+  color: #a9c9a0;
+}
+.storefront-shell[data-theme="dark"] .coupon-error {
+  color: #f0a093;
+}
 .storefront-shell .account-shell {
   padding-top: 55px;
   padding-bottom: 100px;
@@ -3526,6 +3600,69 @@
 @media (max-width: 480px) {
   .storefront-shell .login-stone {
     right: -160px;
+  }
+}
+
+/* These pages have no bottom menu bar, so they do not need the space kept for it. */
+.storefront-shell:has(.login-page) {
+  padding-bottom: 0;
+}
+.storefront-shell .login-page {
+  min-height: 100dvh;
+}
+
+/* Registration form: compact, so it fits on one screen without scrolling. */
+.storefront-shell .login-page .register-panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 16px;
+  max-width: 480px;
+}
+.storefront-shell .login-page .register-panel > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+}
+.storefront-shell .login-page .register-panel > .register-half {
+  grid-column: auto;
+}
+.storefront-shell .login-page .register-panel label {
+  gap: 6px;
+  margin: 0;
+}
+.storefront-shell .login-page .register-panel h1 {
+  font-size: 34px;
+}
+.storefront-shell .login-page .register-panel h1 + .muted {
+  margin: -10px 0 4px;
+}
+.storefront-shell .login-page .register-panel input,
+.storefront-shell .login-page .register-panel select {
+  height: 44px;
+}
+@media (min-width: 1001px) {
+  .storefront-shell .login-page:has(.register-panel) .account-form {
+    padding-block: 24px;
+  }
+  .storefront-shell .login-page .register-panel > label:not(:last-of-type) {
+    grid-column: auto;
+  }
+}
+@media (max-width: 1000px) {
+  .storefront-shell .login-page:has(.register-panel) .account-aside {
+    padding-block: 18px;
+  }
+  .storefront-shell .login-page:has(.register-panel) .login-logo {
+    height: 44px;
+  }
+  .storefront-shell .login-page:has(.register-panel) .account-form {
+    padding-block: 22px;
+  }
+  .storefront-shell .login-page .register-panel {
+    gap: 12px;
+  }
+  .storefront-shell .login-page .register-panel h1 {
+    font-size: 28px;
   }
 }
 
