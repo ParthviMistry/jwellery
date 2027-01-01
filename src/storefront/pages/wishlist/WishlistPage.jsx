@@ -26,8 +26,18 @@ function Wishlist() {
         ) : (
           <div className="empty-state">
             <Heart />
-            <h3>Your saved pieces live here.</h3>
-            <p>Tap the heart on anything that catches your eye.</p>
+            <h3>
+              {s.wishlistStatus === "loading"
+                ? "Loading your saved pieces…"
+                : s.wishlistStatus === "error"
+                  ? "We couldn't load your saved pieces."
+                  : "Your saved pieces live here."}
+            </h3>
+            <p>
+              {s.wishlistStatus === "error"
+                ? "Please refresh the page to try again."
+                : "Tap the heart on anything that catches your eye."}
+            </p>
             <Link className="btn btn-dark" to="/shop">
               Discover pieces
             </Link>

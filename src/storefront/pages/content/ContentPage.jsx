@@ -29,7 +29,7 @@ function ContentPage({ kind }) {
     privacy: [
       "Your trust matters.",
       "We believe personal details deserve thoughtful care.",
-      "This prototype stores cart, wishlist and a demo profile locally in your browser. No analytics, payment gateway or live customer login is configured. Publish a reviewed privacy policy before launch.",
+      "Your account, shopping bag and wishlist are stored on our server. Your sign-in session is stored in your browser. No analytics or payment gateway is configured. Publish a reviewed privacy policy before launch.",
     ],
     journal: [
       "Notes on the considered.",
