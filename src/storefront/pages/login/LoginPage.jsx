@@ -12,14 +12,19 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    if (signInCustomer({ email, password, remember })) {
+    setError("");
+    setBusy(true);
+    try {
+      await signInCustomer({ email, password, remember });
       navigate(returnTo, { replace: true });
-    } else {
+    } catch (err) {
       setPassword("");
-      setError("Incorrect email or password.");
+      setError(err.message);
+      setBusy(false);
     }
   }
 
@@ -27,8 +32,8 @@ export default function LoginPage() {
 
   return (
     <AuthPage>
-      <form className="login-panel" onSubmit={handleSubmit}>
-        <h1>Welcome back.</h1>
+      <form className="login-panel form-rise" onSubmit={handleSubmit}>
+        <h1 className="title-shine">Welcome back.</h1>
         <p className="muted">Sign in to enter the store.</p>
         {error && (
           <div className="form-message" role="alert">
@@ -65,8 +70,8 @@ export default function LoginPage() {
           />
           Remember me
         </label>
-        <button className="btn btn-dark full-btn">
-          Sign in <ArrowRight size={15} />
+        <button className="btn btn-dark full-btn button-sheen" disabled={busy}>
+          {busy ? "Signing in…" : "Sign in"} <ArrowRight size={15} />
         </button>
         <p className="login-switch">
           New here? <Link to="/register">Create an account</Link>

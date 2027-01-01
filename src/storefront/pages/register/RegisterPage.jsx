@@ -54,14 +54,13 @@ export default function RegisterPage() {
     return (
       <AuthPage>
         <div className="login-panel" role="status">
-          <h1>Account created.</h1>
-          {/* Remove the second sentence once customers can sign in through the API. */}
+          <h1 className="title-shine">Account created.</h1>
           <p className="muted">
-            Thank you, {form.name}. Sign-in for new accounts is not available
-            yet.
+            Thank you, {form.name}. You can now sign in with your email and
+            password.
           </p>
-          <Link className="btn btn-dark full-btn" to="/login">
-            Back to sign in <ArrowRight size={15} />
+          <Link className="btn btn-dark full-btn button-sheen" to="/login">
+            Sign in <ArrowRight size={15} />
           </Link>
         </div>
       </AuthPage>
@@ -69,8 +68,8 @@ export default function RegisterPage() {
 
   return (
     <AuthPage>
-      <form className="login-panel" onSubmit={handleSubmit}>
-        <h1>Create an account.</h1>
+      <form className="login-panel register-panel" onSubmit={handleSubmit}>
+        <h1 className="title-shine">Create an account.</h1>
         <p className="muted">Enter your details to get started.</p>
         {error && (
           <div className="form-message" role="alert">
@@ -98,19 +97,19 @@ export default function RegisterPage() {
             {...field("email")}
           />
         </label>
-        <label>
+        <label className="register-half">
           Password
           <input
             required
             type="password"
             minLength={6}
             autoComplete="new-password"
-            placeholder="At least 6 characters"
+            placeholder="Min. 6 characters"
             {...field("password")}
           />
         </label>
-        <label>
-          Phone number (optional)
+        <label className="register-half">
+          Phone (optional)
           <input
             type="tel"
             maxLength={50}
@@ -135,7 +134,7 @@ export default function RegisterPage() {
             We could not load the list of cities. Please try again later.
           </div>
         )}
-        <button className="btn btn-dark full-btn" disabled={busy}>
+        <button className="btn btn-dark full-btn button-sheen" disabled={busy}>
           {busy ? "Creating…" : "Create account"} <ArrowRight size={15} />
         </button>
         <p className="login-switch">
