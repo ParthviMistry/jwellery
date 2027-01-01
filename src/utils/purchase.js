@@ -36,12 +36,13 @@ export function validatePayment(payment, total) {
   return errors;
 }
 
+// discount holds the value the user typed, and discountType says which of the two discount fields it was typed in.
 export const blankLine = {
   productId: "",
   quantity: "1",
   unitPrice: "",
   discountType: "percentage",
-  discount: "0",
+  discount: "",
   taxAmount: "0",
   remarks: "",
 };
@@ -66,8 +67,9 @@ export function toLineForm(line) {
     quantity: String(line.quantity),
     unitPrice: String(line.unitPrice),
     discountType: byPercentage ? "percentage" : "amount",
+    // No discount shows as empty fields.
     discount: String(
-      byPercentage ? line.discountPercentage : line.discountAmount,
+      (byPercentage ? line.discountPercentage : line.discountAmount) || "",
     ),
     taxAmount: String(line.taxAmount),
     remarks: line.remarks || "",
@@ -95,6 +97,31 @@ export function getLineAmounts(form) {
   const discount =
     line.discountAmount || (subTotal * line.discountPercentage) / 100;
   return { subTotal, discount, total: subTotal - discount + line.taxAmount };
+}
+
+// Values of the two linked discount fields: the typed one as it is, the other worked out from it.
+export function getDiscountFields(form) {
+  const { subTotal, discount } = getLineAmounts(form);
+  const show = (value) =>
+    form.discount === "" ? "" : String(Number(value.toFixed(2)));
+  return form.discountType === "percentage"
+    ? { percentage: form.discount, amount: show(discount) }
+    : {
+        percentage: show(subTotal > 0 ? (discount / subTotal) * 100 : 0),
+        amount: form.discount,
+      };
+}
+
+// Keeps a typed discount between zero and the whole subtotal.
+export function limitDiscount(form, discountType, value) {
+  if (value === "") return value;
+  if (Number(value) < 0) return "0";
+  const { subTotal } = getLineAmounts(form);
+  // Without a quantity and price there is no amount to compare with.
+  const limit = discountType === "percentage" ? 100 : subTotal || Infinity;
+  return Number(value) > limit
+    ? String(Math.floor(limit * 100 + 1e-6) / 100)
+    : value;
 }
 
 export function validateLine(form) {

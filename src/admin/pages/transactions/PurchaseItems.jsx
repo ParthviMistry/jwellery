@@ -3,7 +3,7 @@ import { useFormik } from "formik";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import DeleteDialog from "@/components/common/DeleteDialog";
-import { SearchSelectField, SelectField, TextField } from "@/components/common/FormField";
+import { SearchSelectField, TextField } from "@/components/common/FormField";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -28,17 +28,14 @@ import {
 } from "@/services/purchases";
 import {
   blankLine,
+  getDiscountFields,
   getLineAmounts,
+  limitDiscount,
   toLineForm,
   toLinePayload,
   toMoney,
   validateLine,
 } from "@/utils/purchase";
-
-const discountTypes = [
-  { value: "percentage", label: "Percentage" },
-  { value: "amount", label: "Fixed amount" },
-];
 
 // Calculated amounts are read-only, but stay at full contrast so they are easy to read.
 const amountClass =
@@ -77,6 +74,7 @@ export default function PurchaseItems({
     (line) => line.purchaseDetailId === purchaseDetailId,
   );
   const amounts = getLineAmounts(form);
+  const discountFields = getDiscountFields(form);
 
   // Only active products are listed. Keep the item's own product selectable if it was deactivated.
   const productOptions = products.map((product) => ({
@@ -103,6 +101,24 @@ export default function PurchaseItems({
       unitPrice: String(product?.unitPrice ?? form.unitPrice),
     });
   }
+
+  // The percentage and the amount are linked: typing in one works out the other.
+  // The typed one stays fixed when the quantity or price changes later.
+  const bindDiscount = (discountType) => ({
+    name: "discount",
+    value: discountFields[discountType],
+    onChange: (event) =>
+      lineForm.setValues({
+        ...form,
+        discountType,
+        discount: limitDiscount(form, discountType, event.target.value),
+      }),
+    onBlur: lineForm.handleBlur,
+    error:
+      form.discountType === discountType
+        ? bindField(lineForm, "discount").error
+        : undefined,
+  });
 
   function startEntry(line = null) {
     setError("");
@@ -192,25 +208,31 @@ export default function PurchaseItems({
             step="0.01"
             {...bindField(lineForm, "unitPrice")}
           />
-          <SelectField
-            id="line-discount-type"
-            label="Discount type"
-            emptyLabel={null}
-            options={discountTypes}
-            {...bindSelect(lineForm, "discountType")}
-          />
-          <TextField
-            id="line-discount"
-            label={
-              form.discountType === "percentage"
-                ? "Discount %"
-                : "Discount amount"
-            }
-            type="number"
-            min="0"
-            step="0.01"
-            {...bindField(lineForm, "discount")}
-          />
+          <div className="grid grid-cols-[2fr_3fr] gap-3 sm:col-span-2">
+            <TextField
+              id="line-discount-percentage"
+              label="Discount %"
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              placeholder="0"
+              {...bindDiscount("percentage")}
+            />
+            <TextField
+              id="line-discount-amount"
+              label="Discount amount"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="0"
+              {...bindDiscount("amount")}
+            />
+            <p className="col-span-2 -mt-1.5 text-xs text-muted-foreground">
+              Enter either the discount percentage or the discount amount. The
+              other field updates automatically.
+            </p>
+          </div>
           <TextField
             id="line-tax"
             label="Tax amount"
@@ -233,10 +255,10 @@ export default function PurchaseItems({
             disabled
           />
           <TextField
-            id="line-discount-total"
-            label="Discount"
+            id="line-net"
+            label="Amount after discount"
             inputClassName={amountClass}
-            value={toMoney(amounts.discount)}
+            value={toMoney(amounts.subTotal - amounts.discount)}
             disabled
           />
           <TextField
