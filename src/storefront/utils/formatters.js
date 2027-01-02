@@ -1,20 +1,33 @@
+import { currencies } from "@/config/currencies";
 import { getImageUrl } from "@/utils/common";
 
-export const money = (value, currency = "INR") =>
-  new Intl.NumberFormat("en-IN", {
+// "rupees" is the amount as stored. It is converted to the chosen currency.
+function formatMoney(rupees, currency, digits) {
+  const { rupees: rate, locale } = currencies[currency];
+  return new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
-    maximumFractionDigits: 0,
-  }).format(Number(value || 0));
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(Number(rupees || 0) / rate);
+}
+
+export const money = (rupees, currency = "INR") =>
+  formatMoney(rupees, currency, currencies[currency].digits);
 
 // Shows paise when there are any, so that a list of amounts adds up.
-export const exactMoney = (value, currency = "INR") =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
+export const exactMoney = (rupees, currency = "INR") =>
+  formatMoney(
+    rupees,
     currency,
-    minimumFractionDigits: Number.isInteger(Number(value || 0)) ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(Number(value || 0));
+    Number.isInteger(Number(rupees || 0)) ? currencies[currency].digits : 2,
+  );
+
+// Converts the rupee amounts inside a sentence, such as the coupon messages from the API.
+export const convertAmounts = (text, currency = "INR") =>
+  text.replace(/₹(\d[\d,]*(?:\.\d+)?)/g, (_, amount) =>
+    exactMoney(amount.replaceAll(",", ""), currency),
+  );
 
 export const FALLBACK_PRODUCT_IMAGE = "/fallback-product.svg";
 

@@ -1,8 +1,11 @@
 import React, { useState } from "react";
 import { Tag } from "lucide-react";
+import { useStore } from "@/storefront/context/StoreProvider";
+import { convertAmounts } from "@/storefront/utils/formatters";
 
 // coupon: the value returned by useCoupon
 export default function CouponBox({ coupon }) {
+  const { currency } = useStore();
   const [code, setCode] = useState("");
   const { applied, checking, error } = coupon;
 
@@ -21,7 +24,7 @@ export default function CouponBox({ coupon }) {
       {applied ? (
         <div className="coupon-applied">
           <Tag size={14} aria-hidden="true" />
-          <span role="status">{applied.message}</span>
+          <span role="status">{convertAmounts(applied.message, currency)}</span>
           <button type="button" onClick={handleRemove}>
             Remove
           </button>
@@ -52,7 +55,7 @@ export default function CouponBox({ coupon }) {
           </div>
           {error && (
             <p id="coupon-error" className="coupon-error" role="alert">
-              {error}
+              {convertAmounts(error, currency)}
             </p>
           )}
         </form>

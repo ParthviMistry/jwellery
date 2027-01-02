@@ -9,14 +9,16 @@ import {
   ChevronDown,
   ArrowRight,
   ArrowUpRight,
+  DollarSign,
   Gem,
+  IndianRupee,
   Moon,
   Sun,
 } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import BrandLogo from "@/components/common/BrandLogo";
 import { useStore } from "@/storefront/context/StoreProvider";
-import { productImage } from "@/storefront/utils/formatters";
+import { convertAmounts, productImage } from "@/storefront/utils/formatters";
 
 const valueOf = (record, ...keys) =>
   keys
@@ -109,12 +111,17 @@ function Header() {
     setSearch(false);
     setMega(false);
   };
+  const otherCurrency = s.currency === "INR" ? "USD" : "INR";
+  const toggleCurrency = () => s.setCurrency(otherCurrency);
   const toggleTheme = () => s.setTheme(s.theme === "dark" ? "light" : "dark");
   const categoryLink = (name) => `/shop?category=${encodeURIComponent(name)}`;
   return (
     <>
       <div className="announcement">
-        COMPLIMENTARY SHIPPING ON ORDERS OVER ₹7,500
+        {convertAmounts(
+          "COMPLIMENTARY SHIPPING ON ORDERS OVER ₹7,500",
+          s.currency,
+        )}
         <span className="announcement-extra">·</span>
         <span className="announcement-extra">
           THOUGHTFULLY MADE, FOREVER WORN
@@ -162,19 +169,8 @@ function Header() {
         <div className="header-actions">
           <button
             className="currency-btn"
-            onClick={() =>
-              s.setCurrency(
-                s.currency === "INR"
-                  ? "USD"
-                  : s.currency === "USD"
-                    ? "GBP"
-                    : s.currency === "GBP"
-                      ? "EUR"
-                      : s.currency === "EUR"
-                        ? "AED"
-                        : "INR",
-              )
-            }
+            onClick={toggleCurrency}
+            aria-label={`Currency: ${s.currency}. Switch to ${otherCurrency}`}
           >
             {s.currency} <ChevronDown size={12} />
           </button>
@@ -355,6 +351,14 @@ function Header() {
               <ArrowRight size={16} />
             </Link>
           ))}
+          <button className="mobile-theme-toggle" onClick={toggleCurrency}>
+            {s.currency === "INR" ? (
+              <IndianRupee size={16} />
+            ) : (
+              <DollarSign size={16} />
+            )}{" "}
+            Prices in {s.currency} · Switch to {otherCurrency}
+          </button>
           <button className="mobile-theme-toggle" onClick={toggleTheme}>
             {s.theme === "dark" ? <Sun size={16} /> : <Moon size={16} />} Switch
             to {s.theme === "dark" ? "light" : "dark"} theme

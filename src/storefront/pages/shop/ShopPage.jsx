@@ -288,7 +288,7 @@ function Shop() {
             </div>
             <div className="price-fields vertical-price">
               <label>
-                <span>Minimum price</span>
+                <span>Minimum price (₹)</span>
                 <input
                   type="number"
                   min="0"
@@ -298,7 +298,7 @@ function Shop() {
                 />
               </label>
               <label>
-                <span>Maximum price</span>
+                <span>Maximum price (₹)</span>
                 <input
                   type="number"
                   min="0"

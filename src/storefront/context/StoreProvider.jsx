@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { Check } from "lucide-react";
+import { currencies } from "@/config/currencies";
 import { api } from "@/storefront/services/api";
 import { getCustomerSession } from "@/storefront/services/auth";
 import { useCustomerList } from "@/storefront/hooks/useCustomerList";
@@ -7,6 +8,12 @@ import { fallbackProducts } from "@/storefront/data/mockData";
 import { cleanList, normalize } from "@/storefront/utils/formatters";
 
 const Store = createContext(null);
+
+// A saved currency may have been taken off the list since.
+function getSavedCurrency() {
+  const saved = localStorage.getItem("regnor-currency");
+  return Object.hasOwn(currencies, saved) ? saved : "INR";
+}
 
 // A cart or wishlist row from the API holds the product's current details; its own "id" is the row's.
 const toProduct = (row) =>
@@ -52,13 +59,16 @@ export function StoreProvider({ children }) {
     status: wishlistStatus,
     save: saveWishlist,
   } = useCustomerList(customerId, fetchWishlist);
-  const [currency, setCurrency] = useState("INR"),
+  const [currency, setCurrency] = useState(getSavedCurrency),
     [drawer, setDrawer] = useState(false),
     [toast, setToast] = useState("");
   const [theme, setTheme] = useState(() =>
     localStorage.getItem("regnor-theme") === "dark" ? "dark" : "light",
   );
   const [recent, setRecent] = useState([]);
+  useEffect(() => {
+    localStorage.setItem("regnor-currency", currency);
+  }, [currency]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document

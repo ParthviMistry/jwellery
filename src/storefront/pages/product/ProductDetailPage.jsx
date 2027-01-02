@@ -12,6 +12,7 @@ import {
 import { Link, useParams } from "react-router-dom";
 import { useStore } from "@/storefront/context/StoreProvider";
 import {
+  convertAmounts,
   FALLBACK_PRODUCT_IMAGE,
   money,
   productImage,
@@ -140,7 +141,11 @@ function ProductDetail() {
             </button>
             <div className="detail-perks">
               <span>
-                <Truck /> Complimentary shipping over ₹7,500
+                <Truck />{" "}
+                {convertAmounts(
+                  "Complimentary shipping over ₹7,500",
+                  s.currency,
+                )}
               </span>
               <span>
                 <ShieldCheck /> Thoughtful quality, considered details

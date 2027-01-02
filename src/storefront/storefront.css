@@ -1744,6 +1744,7 @@
     z-index: 80;
     padding: 22px;
     flex-direction: column;
+    overflow-y: auto; /* the links can be taller than the screen */
   }
   .storefront-shell .mobile-menu-top {
     display: flex;
