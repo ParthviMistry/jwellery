@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { Check } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { currencies } from "@/config/currencies";
 import { api } from "@/storefront/services/api";
 import { getCustomerSession } from "@/storefront/services/auth";
@@ -41,6 +42,8 @@ const isSameProduct = (a, b) => String(a.id) === String(b.id);
 const isSample = (product) => !Number.isInteger(Number(product.id));
 
 export function StoreProvider({ children }) {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [products, setProducts] = useState(() => fallbackProducts.map(normalize)),
     [catalog, setCatalog] = useState({}),
     [apiState, setApiState] = useState("loading"),
@@ -116,9 +119,19 @@ export function StoreProvider({ children }) {
     setToast(t);
     setTimeout(() => setToast(""), 2600);
   };
+  // Visitors can browse, but only a signed-in customer has a bag and a wishlist.
+  // The login page returns them to the page they were on.
+  const askToSignIn = (message) => {
+    notify(message);
+    navigate("/login", { state: { from: location } });
+  };
   const add = async (p, qty = 1) => {
     if (isSample(p)) {
       notify("This is a sample piece and can't be added to your bag.");
+      return;
+    }
+    if (!customerId) {
+      askToSignIn("Please sign in to add pieces to your bag.");
       return;
     }
     const isSaved = await saveCart(() =>
@@ -155,6 +168,10 @@ export function StoreProvider({ children }) {
       notify("This is a sample piece and can't be saved.");
       return;
     }
+    if (!customerId) {
+      askToSignIn("Please sign in to save pieces.");
+      return;
+    }
     const isRemoving = wishlist.some((x) => isSameProduct(x, p));
     setWishlist((prev) =>
       isRemoving ? prev.filter((x) => !isSameProduct(x, p)) : [...prev, p],
@@ -181,6 +198,7 @@ export function StoreProvider({ children }) {
       [p, ...prev.filter((x) => String(x.id) !== String(p.id))].slice(0, 6),
     );
   const value = {
+    isSignedIn: Boolean(customerId),
     products,
     catalog,
     apiState,

@@ -34,7 +34,7 @@ export default function LoginPage() {
     <AuthPage>
       <form className="login-panel form-rise" onSubmit={handleSubmit}>
         <h1 className="title-shine">Welcome back.</h1>
-        <p className="muted">Sign in to enter the store.</p>
+        <p className="muted">Sign in to order and save your favourite pieces.</p>
         {error && (
           <div className="form-message" role="alert">
             {error}
@@ -74,7 +74,13 @@ export default function LoginPage() {
           {busy ? "Signing in…" : "Sign in"} <ArrowRight size={15} />
         </button>
         <p className="login-switch">
-          New here? <Link to="/register">Create an account</Link>
+          New here?{" "}
+          <Link to="/register" state={state}>
+            Create an account
+          </Link>
+        </p>
+        <p className="login-switch">
+          <Link to="/shop">Continue browsing without signing in</Link>
         </p>
       </form>
     </AuthPage>

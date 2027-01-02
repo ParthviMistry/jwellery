@@ -1,4 +1,5 @@
 import { createElement } from "react";
+import RequireCustomer from "@/storefront/components/RequireCustomer";
 import StoreLayout from "@/storefront/components/StoreLayout";
 import LoginPage from "@/storefront/pages/login/LoginPage";
 import RegisterPage from "@/storefront/pages/register/RegisterPage";
@@ -20,15 +21,20 @@ export const storefrontRoutes = [
   { path: "/login", element: createElement(LoginPage) },
   { path: "/register", element: createElement(RegisterPage) },
   {
-    // Everything in here needs a signed-in customer.
+    // Anyone can browse these pages. Only the RequireCustomer group needs a signed-in customer.
     element: createElement(StoreLayout),
     children: [
       { path: "/", element: createElement(HomePage) },
       { path: "/shop", element: createElement(ShopPage) },
       { path: "/product/:id", element: createElement(ProductDetailPage) },
-      { path: "/cart", element: createElement(CartPage) },
-      { path: "/wishlist", element: createElement(WishlistPage) },
-      { path: "/account", element: createElement(AccountPage) },
+      {
+        element: createElement(RequireCustomer),
+        children: [
+          { path: "/cart", element: createElement(CartPage) },
+          { path: "/wishlist", element: createElement(WishlistPage) },
+          { path: "/account", element: createElement(AccountPage) },
+        ],
+      },
       { path: "/wholesale", element: createElement(WholesalePage) },
       ...contentPages.map((kind) => ({
         path: `/${kind}`,
