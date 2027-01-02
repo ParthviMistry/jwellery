@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "@/storefront/services/api";
+import { getImageUrl } from "@/utils/common";
 
 // Links the admin has set for storefront photos, as { placement: [link, ...] }.
 // null while loading, and {} when they can't be loaded.
@@ -12,7 +13,10 @@ export function usePlacedPhotos() {
       .placedMedia()
       .then((records) =>
         Object.fromEntries(
-          records.map((record) => [record.placement, record.mediaLink]),
+          records.map((record) => [
+            record.placement,
+            record.mediaLink.map(getImageUrl),
+          ]),
         ),
       )
       .catch(() => ({}))

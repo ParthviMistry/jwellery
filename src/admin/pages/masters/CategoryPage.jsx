@@ -4,7 +4,7 @@ import CategoryMasterPage from "@/components/common/CategoryMasterPage";
 const fields = [
   { key: "name", label: "Name", required: true, maxLength: 100 },
   { key: "description", label: "Description", fullWidth: true },
-  { key: "image", label: "Image URL", maxLength: 2000 },
+  { key: "image", label: "Image" },
 ];
 
 export default function CategoryPage() {

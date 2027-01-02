@@ -6,7 +6,7 @@ const fields = [
   { key: "categoryName", label: "Category", form: false },
   { key: "name", label: "Name", required: true, maxLength: 100 },
   { key: "description", label: "Description", fullWidth: true },
-  { key: "image", label: "Image URL", maxLength: 2000 },
+  { key: "image", label: "Image" },
 ];
 
 export default function SubCategoryPage() {

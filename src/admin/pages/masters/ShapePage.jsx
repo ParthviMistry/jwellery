@@ -7,8 +7,10 @@ import DeleteDialog from "@/components/common/DeleteDialog";
 import ListActions from "@/components/common/ListActions";
 import FormDialog from "@/components/common/FormDialog";
 import { TextField } from "@/components/common/FormField";
+import ImageField from "@/components/common/ImageField";
 import PageHeader from "@/components/common/PageHeader";
 import { bindField } from "@/lib/form";
+import { getImageLinkError } from "@/lib/images";
 import { useLoader } from "@/hooks/use-loader";
 import { useTableList } from "@/hooks/useTableList";
 import { useToast } from "@/hooks/use-toast";
@@ -18,7 +20,13 @@ import {
   getShapes,
   updateShape,
 } from "@/services/shapes";
+import { uploadImage } from "@/services/uploads";
 import { shapeColumns } from "@/utils/constant";
+
+const getFormValues = (shape) => ({
+  name: shape?.name ?? "",
+  image: shape?.imgPath ?? "",
+});
 
 const ShapePage = () => {
   const [shapes, setShapes] = useState([]);
@@ -36,7 +44,7 @@ const ShapePage = () => {
   };
 
   const formik = useFormik({
-    initialValues: { name: "", imgPath: "" },
+    initialValues: getFormValues(),
     validate: (values) => {
       const errors = {};
       if (!values.name.trim()) {
@@ -44,17 +52,12 @@ const ShapePage = () => {
       } else if (values.name.trim().length > 100) {
         errors.name = "Shape name cannot exceed 100 characters.";
       }
-      if (values.imgPath.trim().length > 1000) {
-        errors.imgPath = "Image path cannot exceed 1000 characters.";
-      }
+      const imageError = getImageLinkError(values.image, 1000);
+      if (imageError) errors.image = imageError;
       return errors;
     },
-    onSubmit: async (values, { resetForm }) => {
+    onSubmit: async (values, { resetForm, setFieldValue }) => {
       const isEditing = Boolean(selectedShape);
-      const payload = {
-        name: values.name.trim(),
-        imgPath: values.imgPath.trim() || null,
-      };
 
       setSaving(true);
       showLoader(
@@ -64,6 +67,14 @@ const ShapePage = () => {
         { scope: "dialog", blocking: true },
       );
       try {
+        const name = values.name.trim();
+        let imgPath = values.image || null;
+        if (imgPath instanceof File) {
+          imgPath = await uploadImage(imgPath, "shapes");
+          // If saving the shape fails below, trying again doesn't upload the image twice.
+          setFieldValue("image", imgPath);
+        }
+        const payload = { name, imgPath };
         const shape = selectedShape
           ? await updateShape(selectedShape.id, payload)
           : await createShape(payload);
@@ -121,18 +132,13 @@ const ShapePage = () => {
 
   const openCreateDialog = () => {
     setSelectedShape(null);
-    formik.resetForm({ values: { name: "", imgPath: "" } });
+    formik.resetForm({ values: getFormValues() });
     setActiveDialog("form");
   };
 
   const openEditDialog = (shape) => {
     setSelectedShape(shape);
-    formik.resetForm({
-      values: {
-        name: shape.name ?? "",
-        imgPath: shape.imgPath ?? "",
-      },
-    });
+    formik.resetForm({ values: getFormValues(shape) });
     setActiveDialog("form");
   };
 
@@ -199,7 +205,7 @@ const ShapePage = () => {
         open={activeDialog === "form"}
         onClose={closeForm}
         title={selectedShape ? "Edit shape" : "Add shape"}
-        description="Enter the shape name and optional image path."
+        description="Enter the shape name and choose an optional image."
         onSubmit={formik.handleSubmit}
         saving={saving}
         initialFocusRef={nameInputRef}
@@ -214,13 +220,14 @@ const ShapePage = () => {
           disabled={saving}
           {...bindField(formik, "name")}
         />
-        <TextField
-          id="shape-img-path"
-          label="Image Path"
-          placeholder="https://example.com/shape-round.png"
-          maxLength={1000}
+        <ImageField
+          id="shape-image"
+          label="Image"
+          className="md:col-span-2"
           disabled={saving}
-          {...bindField(formik, "imgPath")}
+          value={formik.values.image}
+          onChange={(image) => formik.setFieldValue("image", image)}
+          error={formik.submitCount > 0 ? formik.errors.image : undefined}
         />
       </FormDialog>
 

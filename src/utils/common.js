@@ -15,3 +15,12 @@ export const checkApiResponse = (response) => {
 
   throw new Error("The API returned an invalid response.");
 };
+
+// Uploaded files have paths such as "/api/uploads/shapes/a.png". When the API runs on
+// another domain, they have to be loaded from there.
+export const getImageUrl = (path) => {
+  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "/api";
+  return path?.startsWith("/api/") && /^https?:/.test(apiBaseUrl)
+    ? new URL(path, apiBaseUrl).href
+    : path;
+};

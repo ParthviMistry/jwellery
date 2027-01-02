@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
+import ImageListField from "@/components/common/ImageListField";
 import ListActions from "@/components/common/ListActions";
 import {
   SelectField,
@@ -17,6 +18,7 @@ import {
 } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
 import { bindField, bindSelect, focusFirstError } from "@/lib/form";
+import { getLinksError, mergeImages } from "@/lib/images";
 import { useLoader } from "@/hooks/use-loader";
 import { useTableList } from "@/hooks/useTableList";
 import { useToast } from "@/hooks/use-toast";
@@ -27,6 +29,7 @@ import {
   getStones,
   updateStone,
 } from "@/services/stones";
+import { uploadImages } from "@/services/uploads";
 import {
   emptyStoneForm,
   stoneColumns,
@@ -57,13 +60,10 @@ const sameValues = (left, right) => {
   );
 };
 
-const createMediaInput = (links, paths) => {
-  const mediaLink = splitLines(links);
-  const mediaPath = splitLines(paths);
-  return mediaLink.length || mediaPath.length ? { mediaLink, mediaPath } : null;
-};
+const createMediaInput = (mediaLink, mediaPath) =>
+  mediaLink.length || mediaPath.length ? { mediaLink, mediaPath } : null;
 
-const MediaPreview = ({ type, src }) => {
+const VideoPreview = ({ src }) => {
   const [failed, setFailed] = useState(false);
 
   if (!src) return null;
@@ -94,13 +94,6 @@ const MediaPreview = ({ type, src }) => {
             Open media link
           </a>
         </p>
-      ) : type === "image" ? (
-        <img
-          src={previewUrl}
-          alt="Product image preview"
-          onError={() => setFailed(true)}
-          className="max-h-56 max-w-full rounded object-contain"
-        />
       ) : (
         <video
           src={previewUrl}
@@ -166,7 +159,7 @@ const StonePage = () => {
     growthType: stone.growthType ?? "Natural",
     isAvailable: Boolean(stone.isAvailable),
     description: stone.description ?? "",
-    productImgLinks: joinLines(stone.productImg?.mediaLink),
+    productImages: stone.productImg?.mediaLink ?? [],
     productImgPaths: joinLines(stone.productImg?.mediaPath),
     productVideoLinks: joinLines(stone.productVideo?.mediaLink),
     productVideoPaths: joinLines(stone.productVideo?.mediaPath),
@@ -236,9 +229,11 @@ const StonePage = () => {
       if (values.description.length > 4000) {
         errors.description = "Description cannot exceed 4000 characters.";
       }
+      const imageError = getLinksError(values.productImageDraft);
+      if (imageError) errors.productImageDraft = imageError;
       return errors;
     },
-    onSubmit: async (values, { resetForm }) => {
+    onSubmit: async (values, { resetForm, setValues }) => {
       const isEditing = Boolean(selectedStone);
       const payload = {
         stoneType: values.stoneType.trim(),
@@ -278,36 +273,6 @@ const StonePage = () => {
         isAvailable: values.isAvailable,
       };
 
-      const imageInput = createMediaInput(
-        values.productImgLinks,
-        values.productImgPaths,
-      );
-      const videoInput = createMediaInput(
-        values.productVideoLinks,
-        values.productVideoPaths,
-      );
-
-      if (!selectedStone) {
-        payload.productImg = imageInput;
-        payload.productVideo = videoInput;
-      } else {
-        const existingImage = selectedStone.productImg;
-        const existingVideo = selectedStone.productVideo;
-        const imageUnchanged =
-          existingImage &&
-          sameValues(imageInput?.mediaLink, existingImage.mediaLink) &&
-          sameValues(imageInput?.mediaPath, existingImage.mediaPath);
-        const videoUnchanged =
-          existingVideo &&
-          sameValues(videoInput?.mediaLink, existingVideo.mediaLink) &&
-          sameValues(videoInput?.mediaPath, existingVideo.mediaPath);
-
-        if (imageInput && !imageUnchanged) payload.productImg = imageInput;
-        if (videoInput && !videoUnchanged) payload.productVideo = videoInput;
-        if (existingImage && !imageInput) payload.removeProductImg = true;
-        if (existingVideo && !videoInput) payload.removeProductVideo = true;
-      }
-
       setSaving(true);
       showLoader(
         isEditing ? "Updating stone" : "Creating stone",
@@ -316,6 +281,43 @@ const StonePage = () => {
         { scope: "dialog", blocking: true },
       );
       try {
+        const images = await uploadImages(
+          mergeImages(values.productImages, values.productImageDraft),
+          "stones",
+        );
+        // If saving the stone fails below, trying again doesn't upload the images twice.
+        setValues({ ...values, productImages: images, productImageDraft: "" });
+
+        const imageInput = createMediaInput(
+          images,
+          splitLines(values.productImgPaths),
+        );
+        const videoInput = createMediaInput(
+          splitLines(values.productVideoLinks),
+          splitLines(values.productVideoPaths),
+        );
+
+        if (!selectedStone) {
+          payload.productImg = imageInput;
+          payload.productVideo = videoInput;
+        } else {
+          const existingImage = selectedStone.productImg;
+          const existingVideo = selectedStone.productVideo;
+          const imageUnchanged =
+            existingImage &&
+            sameValues(imageInput?.mediaLink, existingImage.mediaLink) &&
+            sameValues(imageInput?.mediaPath, existingImage.mediaPath);
+          const videoUnchanged =
+            existingVideo &&
+            sameValues(videoInput?.mediaLink, existingVideo.mediaLink) &&
+            sameValues(videoInput?.mediaPath, existingVideo.mediaPath);
+
+          if (imageInput && !imageUnchanged) payload.productImg = imageInput;
+          if (videoInput && !videoUnchanged) payload.productVideo = videoInput;
+          if (existingImage && !imageInput) payload.removeProductImg = true;
+          if (existingVideo && !videoInput) payload.removeProductVideo = true;
+        }
+
         const stone = selectedStone
           ? await updateStone(selectedStone.id, payload)
           : await createStone(payload);
@@ -494,42 +496,27 @@ const StonePage = () => {
     formik.setFieldTouched("intensity", false, false);
   };
 
-  const renderMediaFields = (title, prefix, existingMedia, type) => {
-    const linksKey = `${prefix}Links`;
-    const pathsKey = `${prefix}Paths`;
-    const previewUrl = splitLines(formik.values[linksKey])[0];
+  const renderLinesField = (key, label, hint, placeholder) => (
+    <TextareaField
+      id={`stone-${key}`}
+      label={label}
+      hint={hint}
+      placeholder={placeholder}
+      disabled={saving}
+      {...bindField(formik, key)}
+    />
+  );
 
-    return (
-      <section className="space-y-3 rounded-lg border border-border p-4">
-        <div>
-          <h3 className="text-sm font-semibold">{title}</h3>
-          <p className="text-xs text-muted-foreground">
-            Paste a direct media URL or an existing storage path, one per line.
-            The stone API saves references only; upload files to your media
-            storage separately.
-            {existingMedia && " Clear both fields to remove the current media."}
-          </p>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          {[
-            [linksKey, "Media URL(s)", "https://example.com/media-file"],
-            [pathsKey, "Storage path(s)", "uploads/media-file"],
-          ].map(([key, label, placeholder]) => (
-            <TextareaField
-              key={key}
-              id={`stone-${key}`}
-              label={label}
-              hint="Enter one value per line."
-              placeholder={placeholder}
-              disabled={saving}
-              {...bindField(formik, key)}
-            />
-          ))}
-        </div>
-        <MediaPreview key={previewUrl} type={type} src={previewUrl} />
-      </section>
+  // Older records can hold storage paths. They are only shown where there are some.
+  const renderOldPaths = (key, media) =>
+    media?.mediaPath?.length > 0 &&
+    renderLinesField(
+      key,
+      "Old storage path(s)",
+      "Saved before uploads were available. Clear this box to remove them.",
     );
-  };
+
+  const videoUrl = splitLines(formik.values.productVideoLinks)[0];
 
   const stoneForm = (
     <form
@@ -624,18 +611,35 @@ const StonePage = () => {
       <section className="space-y-3">
         <h3 className="text-sm font-semibold">Product media</h3>
         <div className="grid gap-4">
-          {renderMediaFields(
-            "Product image",
-            "productImg",
-            selectedStone?.productImg,
-            "image",
-          )}
-          {renderMediaFields(
-            "Product video",
-            "productVideo",
-            selectedStone?.productVideo,
-            "video",
-          )}
+          <div className="space-y-4 rounded-lg border border-border p-4">
+            <ImageListField
+              id="stone-images"
+              label="Images"
+              disabled={saving}
+              value={formik.values.productImages}
+              onChange={(images) => formik.setFieldValue("productImages", images)}
+              draft={formik.values.productImageDraft}
+              onDraftChange={(draft) =>
+                formik.setFieldValue("productImageDraft", draft)
+              }
+              draftError={
+                formik.submitCount > 0
+                  ? formik.errors.productImageDraft
+                  : undefined
+              }
+            />
+            {renderOldPaths("productImgPaths", selectedStone?.productImg)}
+          </div>
+          <div className="space-y-4 rounded-lg border border-border p-4">
+            {renderLinesField(
+              "productVideoLinks",
+              "Video link(s)",
+              "Videos can't be uploaded here. Paste one link per line.",
+              "https://example.com/video.mp4",
+            )}
+            {renderOldPaths("productVideoPaths", selectedStone?.productVideo)}
+            <VideoPreview key={videoUrl} src={videoUrl} />
+          </div>
         </div>
       </section>
 

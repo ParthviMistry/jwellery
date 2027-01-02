@@ -1,10 +1,11 @@
 import React, { useState } from "react";
 import { Gem } from "lucide-react";
+import { useImageUrl } from "@/hooks/useImageUrl";
 import { cn } from "@/lib/utils";
 
 export default function ProductThumbnail({ product, className }) {
-  const [failed, setFailed] = useState(false);
-  const source = product.images?.[0];
+  const [failedSource, setFailedSource] = useState("");
+  const source = useImageUrl(product.images?.[0]);
 
   return (
     <span
@@ -13,8 +14,8 @@ export default function ProductThumbnail({ product, className }) {
         className,
       )}
     >
-      {source && !failed ? (
-        <img src={source} alt="" loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" />
+      {source && source !== failedSource ? (
+        <img src={source} alt="" loading="lazy" onError={() => setFailedSource(source)} className="h-full w-full object-cover" />
       ) : (
         <Gem className="h-[45%] max-h-10 w-[45%] max-w-10 opacity-70" />
       )}

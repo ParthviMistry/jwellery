@@ -4,15 +4,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
 import FormDialog from "@/components/common/FormDialog";
+import ImageField from "@/components/common/ImageField";
 import { SelectField, SwitchField, TextField, TextareaField } from "@/components/common/FormField";
 import ListActions from "@/components/common/ListActions";
 import PageHeader from "@/components/common/PageHeader";
 import ProductThumbnail from "@/components/common/ProductThumbnail";
 import { useTableList } from "@/hooks/useTableList";
 import { validateFields } from "@/lib/form";
+import { getImageLinkError } from "@/lib/images";
 import { cn } from "@/lib/utils";
 import { deleteCategoryItem, getCategoryItems, saveCategoryItem } from "@/services/categories";
 import { getApiError, getProducts } from "@/services/purchases";
+import { uploadImage } from "@/services/uploads";
 import { statusFilter } from "@/utils/constant";
 
 const emptyForm = { name: "", description: "", image: "", logo: "", website: "", categoryId: "", isActive: true };
@@ -117,6 +120,7 @@ export default function CategoryMasterPage({ resource, title, subtitle, fields =
 
   const formFields = fields.filter((field) => field.form !== false);
   const shownFields = fields.filter((field) => field.list !== false);
+  const imageField = formFields.find(isImageField);
   const nameField = shownFields.find((field) => field.key === "name");
   const list = useTableList({
     rows,
@@ -169,17 +173,25 @@ export default function CategoryMasterPage({ resource, title, subtitle, fields =
   async function handleSave(event) {
     event.preventDefault();
     const errors = validateFields(formFields, form);
+    const imageError = imageField && getImageLinkError(form[imageField.key]);
+    if (imageError) errors[imageField.key] = imageError;
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
     setSaving(true);
     setError("");
     try {
+      let image = imageField ? form[imageField.key] : "";
+      if (image instanceof File) {
+        image = await uploadImage(image, resource);
+        // If saving fails below, trying again doesn't upload the image twice.
+        update(imageField.key, image);
+      }
       const payload = {
         name: form.name.trim(),
         description: form.description.trim() || null,
-        image: form.image.trim() || null,
-        logo: form.logo.trim() || null,
+        // Brands return their logo as "image" too. Sending both would bring a removed logo back.
+        ...(imageField && { [imageField.key]: image || null }),
         website: form.website.trim() || null,
         categoryId: resource === "subcategories" ? Number(form.categoryId) : null,
         isActive: Boolean(form.isActive),
@@ -237,6 +249,20 @@ export default function CategoryMasterPage({ resource, title, subtitle, fields =
             .filter((item) => item.isActive || String(item.id) === form.categoryId)
             .map((item) => ({ value: String(item.id), label: item.name }))}
           onChange={(value) => update(field.key, value)}
+        />
+      );
+    }
+    if (isImageField(field)) {
+      return (
+        <ImageField
+          key={field.key}
+          id={field.key}
+          label={field.label}
+          className="md:col-span-2"
+          disabled={saving}
+          value={form[field.key]}
+          error={fieldErrors[field.key]}
+          onChange={(image) => update(field.key, image)}
         />
       );
     }

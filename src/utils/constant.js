@@ -1,4 +1,5 @@
 import React from "react";
+import ProductThumbnail from "@/components/common/ProductThumbnail";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils";
 
@@ -173,7 +174,8 @@ export const emptyStoneForm = {
   percent: "",
   total: "",
   certificateLink: "",
-  productImgLinks: "",
+  productImages: [],
+  productImageDraft: "",
   productImgPaths: "",
   productVideoLinks: "",
   productVideoPaths: "",
@@ -212,8 +214,18 @@ export const cityColumns = [
 
 export const shapeColumns = [
   { id: "id", name: "ID", exportOnly: true },
+  {
+    id: "image",
+    name: "Image",
+    image: true,
+    render: (shape) =>
+      React.createElement(ProductThumbnail, {
+        product: { images: [shape.imgPath] },
+        className: "h-11 w-11 rounded-none bg-transparent",
+      }),
+  },
   { id: "name", name: "Name" },
-  { id: "imgPath", name: "Image Path" },
+  { id: "imgPath", name: "Image Path", exportOnly: true },
   {
     id: "createdAt",
     name: "Created Date",

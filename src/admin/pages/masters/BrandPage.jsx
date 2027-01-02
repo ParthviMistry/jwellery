@@ -4,7 +4,7 @@ import CategoryMasterPage from "@/components/common/CategoryMasterPage";
 const fields = [
   { key: "name", label: "Name", required: true, maxLength: 150 },
   { key: "description", label: "Description", fullWidth: true },
-  { key: "logo", label: "Logo URL", maxLength: 2000 },
+  { key: "logo", label: "Logo" },
   { key: "website", label: "Website", maxLength: 500 },
 ];
 

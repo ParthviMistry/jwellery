@@ -1,3 +1,5 @@
+import { getImageUrl } from "@/utils/common";
+
 export const money = (value, currency = "INR") =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -48,7 +50,7 @@ export function normalize(p, i = 0) {
     unitPrice: Number(p.unitPrice ?? p.price ?? 0),
     weight: Number(p.weight || 0),
     stockQuantity: Number(p.stockQuantity || 0),
-    images: Array.isArray(p.images) ? p.images : [],
+    images: Array.isArray(p.images) ? p.images.map(getImageUrl) : [],
     description:
       p.description || "A considered piece from the Regnor collection.",
     isActive: p.isActive !== false,

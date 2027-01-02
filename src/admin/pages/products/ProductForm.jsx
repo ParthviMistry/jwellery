@@ -1,23 +1,25 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, ArrowRight, CircleAlert, ImageOff, ImagePlus, Plus, Star, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CircleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
-import { Field, SelectField, SwitchField, TextField, TextareaField } from "@/components/common/FormField";
+import { SelectField, SwitchField, TextField, TextareaField } from "@/components/common/FormField";
+import ImageListField from "@/components/common/ImageListField";
 import PageHeader from "@/components/common/PageHeader";
 import ProductThumbnail from "@/components/common/ProductThumbnail";
 import { focusFirstError } from "@/lib/form";
-import { cn, formatCurrency } from "@/lib/utils";
+import { getLinksError, mergeImages } from "@/lib/images";
+import { formatCurrency } from "@/lib/utils";
 import { getCategoryItems } from "@/services/categories";
 import { getMetals } from "@/services/metals";
 import { getApiError, getProduct, saveProduct } from "@/services/purchases";
 import { getShapes } from "@/services/shapes";
 import { getStones } from "@/services/stones";
+import { uploadImages } from "@/services/uploads";
 
 const DESCRIPTION_LIMIT = 4000;
 
@@ -62,8 +64,6 @@ const getCaratHint = (metalTypeId, metalCarats) => {
 };
 const toId = (value) => (value ? String(value) : "");
 const toNumberOrNull = (value) => (value ? Number(value) : null);
-const splitLinks = (text) => text.split(/\r?\n/).map((link) => link.trim()).filter(Boolean);
-const mergeLinks = (links, text) => [...new Set([...links, ...splitLinks(text)])];
 
 function toForm(product) {
   return {
@@ -87,8 +87,10 @@ function toForm(product) {
   };
 }
 
-function validate(form) {
+function validate(form, imageDraft) {
   const errors = {};
+  const imageError = getLinksError(imageDraft);
+  if (imageError) errors.images = imageError;
   if (!form.name.trim()) errors.name = "Enter a product name.";
   if (!form.sku.trim()) errors.sku = "Enter a SKU.";
   if (!form.categoryId) errors.categoryId = "Choose a category.";
@@ -120,7 +122,7 @@ const steps = [
   { id: "basic", label: "Basic details", fields: ["name", "sku"] },
   { id: "classification", label: "Classification", fields: ["categoryId", "productTypeId"] },
   { id: "pricing", label: "Price, metal and stone", fields: ["unitPrice", "weight"] },
-  { id: "images", label: "Images", fields: [] },
+  { id: "images", label: "Images", fields: ["images"] },
   { id: "availability", label: "Availability", fields: [] },
 ];
 
@@ -129,7 +131,6 @@ const hasError = (step, errors) => step.fields.some((field) => errors[field]);
 function SummaryPanel({ form, category }) {
   const price = Number(form.unitPrice) || 0;
   const weight = Number(form.weight) || 0;
-  const image = form.images[0];
   const rows = [
     ["Category", category || "Not chosen"],
     ["Weight", weight ? `${weight} g` : "Not set"],
@@ -140,7 +141,7 @@ function SummaryPanel({ form, category }) {
   return (
     <aside aria-label="Product summary" className="rounded-lg bg-ink p-4 text-white">
       <div className="flex items-center gap-3">
-        <ProductThumbnail key={image} product={form} className="h-14 w-14 bg-white/10 text-gold" />
+        <ProductThumbnail product={form} className="h-14 w-14 bg-white/10 text-gold" />
         <div className="min-w-0">
           <p className="truncate font-semibold">{form.name.trim() || "New product"}</p>
           <p className="truncate text-xs text-white/80">{form.sku.trim() || "No SKU yet"}</p>
@@ -166,104 +167,6 @@ function StepPanel({ id, description, children }) {
       <p className="mb-4 text-sm text-muted-foreground">{description}</p>
       <div className="grid items-start gap-4 sm:grid-cols-2">{children}</div>
     </TabsContent>
-  );
-}
-
-function ImagePreview({ source, className }) {
-  const [failed, setFailed] = useState(false);
-
-  return (
-    <div className={cn("flex items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground", className)}>
-      {failed ? (
-        <ImageOff className="h-5 w-5" aria-label="Image couldn't be loaded" />
-      ) : (
-        <img src={source} alt="" onError={() => setFailed(true)} className="h-full w-full object-cover" />
-      )}
-    </div>
-  );
-}
-
-function ImagesFields({ images, onChange, draft, onDraftChange }) {
-  function add(text) {
-    onChange(mergeLinks(images, text));
-    onDraftChange("");
-  }
-
-  return (
-    <>
-      <div className="space-y-4">
-        {images.length === 0 ? (
-          <div className="flex aspect-[2/1] flex-col items-center justify-center rounded-lg border border-dashed border-input bg-muted/40 px-4 text-center">
-            <ImagePlus className="h-7 w-7 text-gold-deep opacity-70" />
-            <p className="mt-3 text-sm font-medium">No images yet</p>
-            <p className="mt-1 text-xs text-muted-foreground">Paste an image link below to add one.</p>
-          </div>
-        ) : (
-          <>
-            <ImagePreview key={images[0]} source={images[0]} className="aspect-[4/3] w-full" />
-            <ul className="space-y-1">
-              {images.map((image, index) => (
-                <li key={image} className="flex items-center gap-3 rounded-lg py-1">
-                  <ImagePreview source={image} className="h-10 w-10 shrink-0" />
-                  <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={image}>{image}</span>
-                  {index === 0 ? (
-                    <Badge variant="gold">Main</Badge>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      title="Make main image"
-                      aria-label={`Make image ${index + 1} the main image`}
-                      className="text-muted-foreground"
-                      onClick={() => onChange([image, ...images.filter((item) => item !== image)])}
-                    >
-                      <Star />
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    title="Remove"
-                    aria-label={`Remove image ${index + 1}`}
-                    className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                    onClick={() => onChange(images.filter((item) => item !== image))}
-                  >
-                    <X />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </div>
-      <Field id="image-link" label="Image link">
-        <div className="flex gap-2">
-          <Input
-            id="image-link"
-            placeholder="https://…"
-            value={draft}
-            onChange={(event) => onDraftChange(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter") return;
-              event.preventDefault();
-              add(draft);
-            }}
-            onPaste={(event) => {
-              const text = event.clipboardData.getData("text");
-              if (splitLinks(text).length < 2) return;
-              event.preventDefault();
-              add(text);
-            }}
-          />
-          <Button type="button" variant="outline" disabled={!draft.trim()} onClick={() => add(draft)}>
-            <Plus /> Add
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground">To add several at once, paste one link per line.</p>
-      </Field>
-    </>
   );
 }
 
@@ -342,7 +245,7 @@ export default function ProductForm() {
   }, [id, attempt]);
 
   const isDirty = Boolean(imageDraft.trim()) || JSON.stringify(form) !== JSON.stringify(savedForm);
-  const allErrors = validate(form);
+  const allErrors = validate(form, imageDraft);
   const errors = Object.fromEntries(
     checkedSteps.flatMap((index) => steps[index].fields).filter((field) => allErrors[field]).map((field) => [field, allErrors[field]]),
   );
@@ -410,6 +313,10 @@ export default function ProductForm() {
 
     setSaving(true);
     try {
+      const images = await uploadImages(mergeImages(form.images, imageDraft), "products");
+      // If saving the product fails below, trying again doesn't upload the images twice.
+      update("images", images);
+      setImageDraft("");
       await saveProduct({
         name: form.name.trim(),
         sku: form.sku.trim(),
@@ -426,7 +333,7 @@ export default function ProductForm() {
         description: form.description.trim() || null,
         price: Number(form.unitPrice),
         weight: Number(form.weight || 0),
-        images: mergeLinks(form.images, imageDraft),
+        images,
         isActive: form.isActive,
       }, id);
       toast.success(id ? "Product updated." : "Product created. Initial stock is zero.");
@@ -603,11 +510,16 @@ export default function ProductForm() {
             </StepPanel>
 
               <StepPanel id="images" description="The main image is shown in the product list.">
-                <ImagesFields
-                  images={form.images}
+                <ImageListField
+                  id="images"
+                  label="Images"
+                  className="sm:col-span-2"
+                  disabled={saving}
+                  value={form.images}
                   onChange={(images) => update("images", images)}
                   draft={imageDraft}
                   onDraftChange={setImageDraft}
+                  draftError={errors.images}
                 />
               </StepPanel>
 

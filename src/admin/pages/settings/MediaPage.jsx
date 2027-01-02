@@ -1,19 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useFormik } from "formik";
-import { FileVideo, ImagePlus, UploadCloud, X } from "lucide-react";
-import { useDropzone } from "react-dropzone";
 
-import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import CommonDialog from "@/components/common/CommonDialog";
 import DataTable from "@/components/common/DataTable";
 import DeleteDialog from "@/components/common/DeleteDialog";
+import ImageListField from "@/components/common/ImageListField";
 import ListActions from "@/components/common/ListActions";
 import FormDialog from "@/components/common/FormDialog";
 import { SelectField, TextareaField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
 import { formatDate } from "@/lib/utils";
 import { bindField, bindSelect } from "@/lib/form";
+import { getLinksError, mergeImages } from "@/lib/images";
 import { useLoader } from "@/hooks/use-loader";
 import { useTableList } from "@/hooks/useTableList";
 import { useToast } from "@/hooks/use-toast";
@@ -24,9 +23,17 @@ import {
   updateMedia,
 } from "@/services/media";
 import { getStones } from "@/services/stones";
+import { uploadImages } from "@/services/uploads";
 import { getMediaPlacement, mediaPlacements } from "@/config/mediaPlacements";
 
-const emptyForm = { type: "Image", placement: "", mediaLink: "", mediaPath: "" };
+const emptyForm = {
+  type: "Image",
+  placement: "",
+  images: [],
+  imageDraft: "",
+  videoLinks: "",
+  mediaPath: "",
+};
 const splitValues = (value) =>
   value
     .split(/\r?\n/)
@@ -93,7 +100,6 @@ const MediaPage = () => {
   const [deleting, setDeleting] = useState(false);
   const [activeDialog, setActiveDialog] = useState(null);
   const [selectedMedia, setSelectedMedia] = useState(null);
-  const [selectedFiles, setSelectedFiles] = useState([]);
   const typeInputRef = useRef(null);
   const { showLoader, hideLoader } = useLoader();
   const { showToasts } = useToast();
@@ -106,32 +112,32 @@ const MediaPage = () => {
     initialValues: emptyForm,
     validate: (values) => {
       const errors = {};
+      const isImageType = values.type === "Image";
       if (!["Image", "Video"].includes(values.type)) {
         errors.type = "Select a valid media type.";
       }
-      if (
-        !splitValues(values.mediaLink).length &&
-        !splitValues(values.mediaPath).length
-      ) {
-        errors.mediaLink = "Add at least one media link or media path.";
+      const draftError = isImageType && getLinksError(values.imageDraft);
+      if (draftError) errors.imageDraft = draftError;
+
+      const hasImages =
+        values.images.length > 0 || Boolean(values.imageDraft.trim());
+      const hasLinks = isImageType
+        ? hasImages
+        : splitValues(values.videoLinks).length > 0;
+      if (!hasLinks && !splitValues(values.mediaPath).length) {
+        if (isImageType) errors.images = "Add at least one image.";
+        else errors.videoLinks = "Add at least one video link.";
       }
-      if (values.placement && values.type !== "Image") {
+      if (values.placement && !isImageType) {
         errors.type = "The store pages show images only.";
       }
-      if (values.placement && !splitValues(values.mediaLink).length) {
-        errors.mediaLink = "Add at least one image link to show on the store page.";
+      if (values.placement && isImageType && !hasImages) {
+        errors.images = "Add at least one image to show on the store page.";
       }
       return errors;
     },
-    onSubmit: async (values, { resetForm }) => {
+    onSubmit: async (values, { resetForm, setValues }) => {
       const isEditing = Boolean(selectedMedia);
-      const payload = {
-        type: values.type,
-        placement: values.placement || null,
-        mediaLink: splitValues(values.mediaLink),
-        mediaPath: splitValues(values.mediaPath),
-      };
-
       setSaving(true);
       showLoader(
         isEditing ? "Updating media" : "Creating media",
@@ -140,6 +146,21 @@ const MediaPage = () => {
         { scope: "dialog", blocking: true },
       );
       try {
+        let mediaLink = splitValues(values.videoLinks);
+        if (values.type === "Image") {
+          mediaLink = await uploadImages(
+            mergeImages(values.images, values.imageDraft),
+            "media",
+          );
+          // If saving the record fails below, trying again doesn't upload the images twice.
+          setValues({ ...values, images: mediaLink, imageDraft: "" });
+        }
+        const payload = {
+          type: values.type,
+          placement: values.placement || null,
+          mediaLink,
+          mediaPath: splitValues(values.mediaPath),
+        };
         const savedMedia = selectedMedia
           ? await updateMedia(selectedMedia.id, payload)
           : await createMedia(payload);
@@ -153,7 +174,6 @@ const MediaPage = () => {
         );
         setActiveDialog(null);
         setSelectedMedia(null);
-        setSelectedFiles([]);
         resetForm({ values: emptyForm });
         list.setPage(1);
         showToasts(
@@ -169,30 +189,6 @@ const MediaPage = () => {
         setSaving(false);
         hideLoader();
       }
-    },
-  });
-
-  const {
-    getRootProps,
-    getInputProps,
-    isDragActive,
-    open: openFilePicker,
-  } = useDropzone({
-    accept:
-      formik.values.type === "Image" ? { "image/*": [] } : { "video/*": [] },
-    multiple: true,
-    noClick: true,
-    noKeyboard: true,
-    disabled: saving,
-    onDrop: (files) => {
-      setSelectedFiles((previous) => [...previous, ...files]);
-    },
-    onDropRejected: () => {
-      showToasts(
-        "error",
-        `Select ${formik.values.type.toLowerCase()} files only.`,
-        4000,
-      );
     },
   });
 
@@ -250,19 +246,19 @@ const MediaPage = () => {
 
   const openCreateDialog = () => {
     setSelectedMedia(null);
-    setSelectedFiles([]);
     formik.resetForm({ values: emptyForm });
     setActiveDialog("form");
   };
 
   const openEditDialog = (media) => {
     setSelectedMedia(media);
-    setSelectedFiles([]);
     formik.resetForm({
       values: {
         type: media.type ?? "Image",
         placement: media.placement ?? "",
-        mediaLink: joinValues(media.mediaLink),
+        images: media.type === "Video" ? [] : (media.mediaLink ?? []),
+        imageDraft: "",
+        videoLinks: media.type === "Video" ? joinValues(media.mediaLink) : "",
         mediaPath: joinValues(media.mediaPath),
       },
     });
@@ -299,17 +295,17 @@ const MediaPage = () => {
     setActiveDialog(null);
     formik.resetForm({ values: emptyForm });
     setSelectedMedia(null);
-    setSelectedFiles([]);
   };
 
-  // Either box can be filled, so the message waits until the form is submitted.
-  const mediaError = formik.submitCount > 0 ? formik.errors.mediaLink : undefined;
+  const isImage = formik.values.type === "Image";
+  // There are several ways to add an image, so messages wait until the form is submitted.
+  const showErrors = formik.submitCount > 0;
 
   return (
     <div className="space-y-3">
       <PageHeader
         title="Media"
-        subtitle="Manage image and video links and paths used by your catalog."
+        subtitle="Manage the images and videos used by your catalog and store pages."
         action={
           <ListActions
             list={list}
@@ -335,7 +331,7 @@ const MediaPage = () => {
         open={activeDialog === "form"}
         onClose={closeForm}
         title={selectedMedia ? "Edit media" : "Add media"}
-        description="Select a media type and enter one or more links or paths, one per line."
+        description="Upload images or paste links, and choose where they are shown."
         onSubmit={formik.handleSubmit}
         saving={saving}
         initialFocusRef={typeInputRef}
@@ -361,96 +357,42 @@ const MediaPage = () => {
           disabled={saving}
           {...bindSelect(formik, "placement")}
         />
-        <div className="md:col-span-2">
-          <div
-            {...getRootProps({
-              className: `rounded-lg border border-dashed p-5 text-center transition-colors ${
-                isDragActive
-                  ? "border-primary bg-primary/5"
-                  : "border-border hover:border-primary/60"
-              } ${saving ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`,
-            })}
-          >
-            <input {...getInputProps()} />
-            {formik.values.type === "Image" ? (
-              <ImagePlus className="mx-auto h-6 w-6 text-muted-foreground" />
-            ) : (
-              <FileVideo className="mx-auto h-6 w-6 text-muted-foreground" />
-            )}
-            <p className="mt-2 text-sm font-medium">
-              {isDragActive
-                ? `Drop ${formik.values.type.toLowerCase()} files here`
-                : `Drag ${formik.values.type.toLowerCase()} files here`}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Files are selected locally only; this API does not upload
-              them. Save an accessible URL or path below.
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="mt-3"
-              onClick={openFilePicker}
-              disabled={saving}
-            >
-              <UploadCloud className="mr-2 h-4 w-4" />
-              Browse files
-            </Button>
-          </div>
-
-          {selectedFiles.length > 0 && (
-            <ul className="mt-2 space-y-1.5">
-              {selectedFiles.map((file, index) => (
-                <li
-                  key={`${file.name}-${file.lastModified}-${index}`}
-                  className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm"
-                >
-                  <span className="min-w-0 truncate">
-                    {file.name}
-                    <span className="ml-2 text-xs text-muted-foreground">
-                      {(file.size / 1024).toFixed(1)} KB · not uploaded
-                    </span>
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={`Remove ${file.name}`}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setSelectedFiles((previous) =>
-                        previous.filter(
-                          (_, fileIndex) => fileIndex !== index,
-                        ),
-                      );
-                    }}
-                    disabled={saving}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <TextareaField
-          id="media-links"
-          label="Media Links"
-          className="md:col-span-2"
-          placeholder={"https://example.com/image.jpg\nhttps://example.com/alternate.jpg"}
-          disabled={saving}
-          {...bindField(formik, "mediaLink")}
-          error={mediaError}
-        />
-        <TextareaField
-          id="media-paths"
-          label="Media Paths"
-          className="md:col-span-2"
-          placeholder={"uploads/image.jpg\nuploads/alternate.jpg"}
-          disabled={saving}
-          {...bindField(formik, "mediaPath")}
-        />
+        {isImage ? (
+          <ImageListField
+            id="media-images"
+            label="Images"
+            className="md:col-span-2"
+            ordered
+            disabled={saving}
+            value={formik.values.images}
+            onChange={(images) => formik.setFieldValue("images", images)}
+            draft={formik.values.imageDraft}
+            onDraftChange={(draft) => formik.setFieldValue("imageDraft", draft)}
+            error={showErrors ? formik.errors.images : undefined}
+            draftError={showErrors ? formik.errors.imageDraft : undefined}
+          />
+        ) : (
+          <TextareaField
+            id="media-video-links"
+            label="Video links"
+            className="md:col-span-2"
+            hint="Videos can't be uploaded here. Paste one link per line."
+            placeholder="https://example.com/video.mp4"
+            disabled={saving}
+            {...bindField(formik, "videoLinks")}
+            error={showErrors ? formik.errors.videoLinks : undefined}
+          />
+        )}
+        {selectedMedia?.mediaPath?.length > 0 && (
+          <TextareaField
+            id="media-paths"
+            label="Old storage paths"
+            className="md:col-span-2"
+            hint="Saved before uploads were available. Clear this box to remove them."
+            disabled={saving}
+            {...bindField(formik, "mediaPath")}
+          />
+        )}
       </FormDialog>
 
       <DeleteDialog
