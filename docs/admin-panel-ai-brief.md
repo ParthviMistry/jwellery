@@ -1,8 +1,8 @@
 # Jewellery Admin Panel: AI Brief and Variant Prompt
 
 Use this document with an AI coding assistant to create a jewellery administration
-panel for client approval. It describes the current project scope and the
-expected presentation, not a production-ready backend.
+panel for client approval. It describes the project scope and the
+expected presentation. The variants are design prototypes that use sample data.
 
 ## 1. Basic Project Details
 
@@ -13,7 +13,7 @@ inventory, orders, customers, purchasing, sales, reports, and configuration.
 
 ### Current Technology
 
-- React 18
+- React 19
 - Vite
 - JavaScript, without TypeScript
 - Tailwind CSS
@@ -21,11 +21,14 @@ inventory, orders, customers, purchasing, sales, reports, and configuration.
 - React Router DOM
 - Lucide React icons
 - Recharts
-- Local mock data and frontend-only demo flows
+- ASP.NET Core API with PostgreSQL, in the separate `Regnor-Backend` repository
 
-Do not represent the frontend as a production system. There is no ASP.NET
-backend, database, real authentication, authorization, tenant isolation, or
-implemented API contract in the current repository.
+The catalog, masters, media, coupons and purchasing screens use the API. Orders,
+customers, sales, reports and the dashboard sales figures still use sample data.
+
+Do not represent the app as a finished production system. The API has no
+authentication or authorization, the admin login is a demo, and there is no
+tenant isolation.
 
 ### Application Layout
 
@@ -94,7 +97,7 @@ The approved design must support these modules:
 - Search and supplier/date filters
 - Purchase number and supplier invoice
 - Subtotal, discount, tax, round-off, paid amount, and payment method
-- Purchase create, detail, edit, cancel, and stock-impact workflows
+- Purchase create, detail, edit, and delete workflows
 - Purchase returns
 
 ### Sales Management
@@ -125,14 +128,13 @@ The approved design must support these modules:
 - Low-stock visibility
 - Out-of-stock visibility
 - Stock movement or adjustment presentation
-- Stock changes linked to purchases and sales
 
 ### Admin and System Users
 
 - Customer users
 - Admin users
 - User status and basic profile information
-- Display-only role labels for the current frontend scope
+- Display-only role labels
 
 Do not claim that frontend role labels provide real authorization.
 
@@ -203,7 +205,8 @@ Each form should include:
 
 Do not invent a backend API, database schema, authentication flow, or
 authorization policy unless the prompt explicitly requests future design
-documentation. Use mock/local data for approval variants.
+documentation. Use sample data for approval variants only, and keep the API calls
+in existing screens.
 
 ## 5. Existing Project Constraints
 
@@ -214,8 +217,8 @@ documentation. Use mock/local data for approval variants.
 - Reuse existing primitives in `src/components/ui/`.
 - Build application compositions in `src/components/common/`.
 - Keep route screens in `src/admin/pages/`.
-- Keep mock records in `src/data/`.
-- Keep mock/local data operations in `src/services/`.
+- Keep sample records in `src/data/`.
+- Keep API calls and other data operations in `src/services/`.
 - Use the existing `@` import alias.
 - Reuse the existing React and shadcn-style patterns.
 - Do not introduce another UI framework or dependency.
@@ -233,7 +236,7 @@ data. Do not claim or implement a production backend, database, authentication,
 authorization, tenant isolation, or real API integration.
 
 Technology constraints:
-- React 18
+- React 19
 - Vite
 - JavaScript, not TypeScript
 - Tailwind CSS
@@ -359,7 +362,7 @@ Ask the client to approve these items before visual implementation:
 - Desktop-only or mobile-responsive priority
 - Data import/export requirements
 - Reports required at launch
-- Whether the prototype will use demo data or connect to a future backend
+- Whether the prototype will use demo data or connect to the existing API
 
 ## 8. What to Include in the Approval Presentation
 

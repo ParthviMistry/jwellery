@@ -1,7 +1,7 @@
 # Client Portal Scope Reference
 
-The client site is in `src/storefront/`, with routes in `src/routes/storefront.js`. It has browsing, a bag, a wishlist and a registration form. The bag and wishlist are saved in the browser only.
+The client site is in `src/storefront/`, with routes in `src/routes/storefront.js`. It has browsing, a bag with coupons, a wishlist, registration and sign-in. Products, the bag, the wishlist and customer accounts come from the API. If the API has no products to show, sample products appear instead. Checkout and orders are not implemented.
 
-Every page except `/login` and `/register` needs a signed-in customer (`StoreLayout.jsx`). This is a demo: `src/storefront/services/auth.js` checks one account from `src/storefront/data/customerAccount.js` in the browser. It does not secure the API, and accounts created with the registration form cannot sign in.
+Every page except `/login` and `/register` needs a signed-in customer (`StoreLayout.jsx`). `src/storefront/services/auth.js` checks the password through `POST /api/UserMaster/LoginUserMaster`, and accounts created with the registration form can sign in.
 
-Real customer sign-in is not implemented. Treat it, tenant isolation, and portal security as future work unless explicitly implemented.
+The API issues no token and trusts the customer ID it is sent, so the sign-in does not protect the bag or wishlist data. Treat API security and tenant isolation as future work.

@@ -39,8 +39,8 @@ Check:
 ## Backend boundary
 
 Check:
-- no invented API URLs
-- no invented DTOs
+- API URLs and DTOs match the controllers in `../Regnor-Backend/src`
+- requests stay in `src/services/`
 - no invented database schema
 - no security claims based on frontend demo behavior
 

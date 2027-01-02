@@ -2,11 +2,11 @@
 
 ## Project scope
 
-This repository is the React frontend for a white-label jewellery admin application.
+This repository is the React frontend for a white-label jewellery business: the admin (`/admin`) and the client site, or storefront (`/`).
 
 Current stack:
 
-- React 18
+- React 19
 - Vite
 - JavaScript (not TypeScript)
 - Tailwind CSS
@@ -14,18 +14,28 @@ Current stack:
 - React Router DOM
 - Lucide React
 - Recharts
-- Local mock data
+- Axios (shared API client)
+- Formik (most admin forms)
 
-The current workspace is frontend-only. There is no ASP.NET backend, database, production authentication, authorization, or real API contract in this repository.
+The backend is a separate git repository next to this one, `../Regnor-Backend`: ASP.NET Core Web API on .NET 10, Entity Framework Core and PostgreSQL. Read its `AGENTS.md` before changing it.
 
-Future/reference backend:
+## Backend and data
 
-- ASP.NET Core Web API
-- C#
-- Entity Framework Core
-- SQL Server
+In development, Vite runs on port 3000 and sends `/api` requests to the backend (`VITE_API_PROXY_TARGET`, default `http://localhost:5284`).
 
-Do not treat future/reference documentation as implemented functionality.
+| Data | Source |
+|---|---|
+| Products, inventory, categories, subcategories, product types, styles, brands | API |
+| Shapes, stones, metals, countries, states, cities, financial years, media, coupons, admin users | API |
+| Purchases, purchase returns, suppliers | API |
+| Storefront products, coupons, media, cart, wishlist, customer login | API; sample products are used when the product API has none to show |
+| Dashboard sales figures, reports, orders, customers, sales, sales returns | Sample data, mostly in `src/data/` |
+| Settings page | Saved in this browser only (`src/services/settings.js`) |
+| Admin login | Demo account checked in the browser (`src/services/auth.js`) |
+
+The API has no authentication or authorization yet, so every endpoint is open. The logins only decide which screens the browser shows.
+
+This table can fall behind. Check the page and its service before relying on it.
 
 ## Core rules
 
@@ -39,8 +49,8 @@ Do not treat future/reference documentation as implemented functionality.
 8. Keep client-specific branding configuration-driven.
 9. Do not hardcode client names, logos, API URLs, credentials, or environment-specific values into shared components.
 10. Keep changes scoped to the requested task and preserve unrelated user changes.
-11. Do not invent API endpoints, DTOs, database tables, authentication flows, or authorization rules.
-12. Do not claim mock/demo behavior is production security or persistent backend behavior.
+11. Do not invent API endpoints, DTOs, database tables, authentication flows, or authorization rules. Check the controllers and DTOs in `../Regnor-Backend/src`. If an endpoint is missing, say so.
+12. Do not claim sample data or the demo login is saved data or real security.
 
 ## Architecture ownership
 
@@ -55,8 +65,8 @@ Do not treat future/reference documentation as implemented functionality.
 - `src/components/ui/` — low-level reusable UI primitives.
 - `src/components/common/` — application-specific reusable compositions.
 - `src/hooks/` — reusable view state and derived data.
-- `src/services/` — data access/business operations; currently mock/local where implemented.
-- `src/data/` — mock records and fixtures.
+- `src/services/` — data access/business operations. `index.js` holds the shared Axios client; most other files call the API through it.
+- `src/data/` — sample records for screens that have no API yet.
 - `src/lib/` — shared utilities and theme application.
 - `src/index.css` — global CSS and default semantic tokens.
 
@@ -98,6 +108,10 @@ Therefore:
 For substantial frontend implementation work, use:
 
 `.agents/skills/frontend-feature-workflow/SKILL.md`
+
+For any image field or saved image, also use:
+
+`.agents/skills/image-upload/SKILL.md`
 
 Other skills are available under `.agents/skills/` when their description matches the task.
 
@@ -145,8 +159,11 @@ Feature references:
 - `.ai/features/authentication.md`
 - `.ai/features/client-portal.md`
 
-Future backend/database references:
+Backend and database:
 
+- `../Regnor-Backend/AGENTS.md`
+- `../Regnor-Backend/README.md`
+- `../Regnor-Backend/src/SkillFiles/`
 - `.ai/architecture/backend.md`
 - `.ai/architecture/database.md`
 - `.ai/backend/`

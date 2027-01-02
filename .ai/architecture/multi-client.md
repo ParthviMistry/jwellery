@@ -52,4 +52,4 @@ These are future capabilities. Do not assume one is already implemented.
 
 Theme selection is not security.
 
-Tenant isolation, authentication, authorization, API access control, and client-specific data security must be implemented and validated separately when the real backend exists.
+Tenant isolation, authentication, authorization, API access control, and client-specific data security must be implemented and validated separately. The current backend has none of them.

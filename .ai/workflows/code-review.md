@@ -22,8 +22,8 @@
 - No unimplemented per-client navigation assumptions?
 
 ## Backend boundary
-- No invented API URLs?
-- No invented DTOs/database schemas?
+- API URLs and DTOs match the controllers in `../Regnor-Backend/src`?
+- Requests kept in `src/services/`?
 - No fake security claims?
 
 ## Validation

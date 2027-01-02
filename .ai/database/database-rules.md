@@ -1,5 +1,7 @@
-# Database Scope Reference
+# Database Rules
 
-No database schema or migration project is present in this workspace. SQL Server is the planned/reference database for future backend work.
-
-Do not add or assume tables, fields, migrations, relationships, or indexes from frontend-only changes. Establish database conventions from the actual schema and migration tooling when available.
+- Change the database only through EF Core migrations in the backend. See `../Regnor-Backend/AGENTS.md` for the commands.
+- Entities inherit `Audit`, which adds an `int` ID, created/updated/deleted details and `IsDeleted`.
+- Deleting is usually a soft delete: `Audit.Delete()` sets `IsDeleted`, and query filters hide those rows.
+- In development, starting the API applies pending migrations automatically. On other environments, apply them yourself after a backup.
+- Do not assume a table or field exists because the frontend shows it. Check the entity first.

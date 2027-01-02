@@ -1,6 +1,6 @@
 ---
 name: frontend-bug-fix
-description: Use when investigating or fixing a React frontend bug, broken interaction, styling regression, route problem, import error, mock-data issue, or responsive defect in this project.
+description: Use when investigating or fixing a React frontend bug, broken interaction, styling regression, route problem, import error, API or sample-data issue, or responsive defect in this project.
 ---
 
 # Frontend Bug Fix Workflow
@@ -20,8 +20,8 @@ description: Use when investigating or fixing a React frontend bug, broken inter
 
 ## Avoid
 
-- Do not invent backend/API behavior.
-- Do not replace a mock flow with a fake API.
+- Do not invent backend/API behavior. Check the controllers in `../Regnor-Backend/src`.
+- Do not hide an API failure by showing sample data.
 - Do not solve a local component problem by changing global theme tokens unless the token is actually the cause.
 - Do not introduce a new dependency for a bug that existing project code can solve.
 

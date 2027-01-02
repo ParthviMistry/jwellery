@@ -2,10 +2,10 @@
 
 ## Current scope
 
-This repository is a frontend-only React application for a white-label jewellery admin platform.
+This repository is the React frontend for a white-label jewellery business: the admin and the client site. The API and database are in `../Regnor-Backend`.
 
 Current stack:
-- React 18
+- React 19
 - Vite
 - JavaScript
 - Tailwind CSS
@@ -13,9 +13,10 @@ Current stack:
 - React Router DOM
 - Lucide React
 - Recharts
-- local mock data
+- Axios
+- Formik
 
-No backend or database is included in this workspace.
+`AGENTS.md` lists which screens use the API and which still use sample data.
 
 ## Folder ownership
 
@@ -52,10 +53,10 @@ Application-specific reusable compositions built from UI primitives.
 Reusable view state and derived data.
 
 ### `src/services/`
-Data access/business operations. Current implementations are local/mock where applicable.
+Data access/business operations. `index.js` holds the shared Axios client. Most files call the API; `auth.js`, `settings.js` and the sales figures in `dashboard.js` do not.
 
 ### `src/data/`
-Mock records and fixtures.
+Sample records for screens that have no API yet.
 
 ### `src/lib/`
 Shared utilities and theme application logic.
@@ -74,7 +75,7 @@ Use the smallest appropriate layer.
 - Page-specific UI → owning `src/admin/pages/` or `src/storefront/pages/` module
 - Reusable view state → `src/hooks/`
 - Data operations → `src/services/`
-- Mock records → `src/data/`
+- Sample records → `src/data/`
 - Client presentation → `src/config/clientThemes.js`
 - Global application metadata → `src/config/app.js`
 
@@ -84,6 +85,6 @@ Use the smallest appropriate layer.
 - Reuse before duplicating.
 - Keep client branding configuration-driven.
 - Use semantic theme tokens.
-- Do not invent backend contracts.
+- Do not invent backend contracts. Check `../Regnor-Backend/src`.
 - Keep changes scoped.
 - Preserve unrelated user changes.

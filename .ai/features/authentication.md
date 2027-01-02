@@ -1,11 +1,13 @@
 # Authentication Scope Reference
 
-The current login screen is frontend/demo behavior: `src/services/auth.js` checks a demo account in the browser, and `RequireAdmin` redirects signed-out visitors to `/admin/login`.
+The admin login is a demo: `src/services/auth.js` checks a demo account in the browser, and `RequireAdmin` redirects signed-out visitors to `/admin/login`.
 
-It does not establish:
+The client site login checks the customer's password through the API, but the API issues no token.
 
-- secure authentication
-- a production session
+Neither login provides:
+
+- protection for the API, which is open to everyone
+- a secure session
 - authorization
 - token validation
 - tenant isolation

@@ -4,10 +4,11 @@ The current application is a frontend admin panel with:
 - route-level pages
 - shared layout
 - shadcn-style UI primitives
-- local mock data
+- API-backed catalog, masters, media, coupons and purchasing
+- sample data on orders, customers, sales, sales returns, reports and the dashboard sales figures
 
 Follow:
 - `.ai/architecture/frontend.md`
 - `.agents/skills/frontend-feature-workflow/SKILL.md`
 
-Do not treat the dashboard, CRUD screens, or demo login as evidence of production backend, persistent storage, authentication, or authorization.
+`AGENTS.md` has the full list. Do not treat the sample-data screens as saved data, or the demo login as real authentication or authorization.

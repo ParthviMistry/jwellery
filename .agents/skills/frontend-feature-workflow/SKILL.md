@@ -1,6 +1,6 @@
 ---
 name: frontend-feature-workflow
-description: Use when adding, changing, refactoring, or debugging a frontend page, route, navigation item, reusable UI component, mock-data CRUD flow, responsive UI, or client theme in this React and Vite project.
+description: Use when adding, changing, refactoring, or debugging a frontend page, route, navigation item, reusable UI component, API-backed or sample-data CRUD flow, responsive UI, or client theme in this React and Vite project.
 ---
 
 # Frontend Feature Workflow
@@ -9,9 +9,9 @@ description: Use when adding, changing, refactoring, or debugging a frontend pag
 
 Provide the standard implementation workflow for frontend changes in this repository.
 
-The project is JavaScript/Vite with Tailwind CSS, shadcn-style Radix UI wrappers, React Router, client-theme configuration, and local mock data.
+The project is JavaScript/Vite with Tailwind CSS, shadcn-style Radix UI wrappers, React Router, and client-theme configuration.
 
-The backend is not present. Do not invent backend behavior.
+Most screens use the API in the separate backend repository, `../Regnor-Backend`. A few still use sample data. `AGENTS.md` lists which. Do not invent backend behavior.
 
 ## When to use
 
@@ -21,7 +21,7 @@ Use this skill when:
 - adding or changing a route
 - adding navigation
 - creating or refactoring reusable UI
-- changing mock CRUD behavior
+- changing CRUD behavior, or connecting a sample-data screen to the API
 - changing responsive behavior
 - changing client branding/theme behavior
 - fixing a frontend feature-level defect
@@ -55,7 +55,7 @@ Use this skill when:
 - Client site screens → `src/storefront/pages/`
 - Reusable view state/derived state → `src/hooks/`
 - Data access/business operations → `src/services/`
-- Local fixtures/mock records → `src/data/`
+- Sample records for screens without an API → `src/data/`
 - Client presentation configuration → `src/config/clientThemes.js`
 - Global application metadata → `src/config/app.js`
 
@@ -84,17 +84,24 @@ When changing branding:
 
 Current navigation is shared. Do not create client-specific navigation unless it is explicitly requested.
 
-## Mock-data implementation
+## Data implementation
 
-The current frontend uses local mock data.
+Before editing, check whether the screen uses the API or sample data.
 
-When working on mock CRUD:
-- preserve the existing data shape
-- follow existing service/hook patterns
-- handle create/read/update/delete states where applicable
-- do not invent an API URL
-- do not invent backend DTOs or database schemas
-- do not replace mock behavior with network calls unless a real backend contract is provided
+For API-backed screens:
+- check the route, DTO and validation rules in `../Regnor-Backend/src`; do not guess them
+- put requests in `src/services/`, using `apiClient` from `@/services` and `checkApiResponse` from `@/utils/common`
+- do not call Axios or `fetch` from a page, and do not hardcode the API address
+- use `useTableList` for a list loaded in full, and `useServerTableList` for a paged endpoint
+- handle loading, empty, error, create, update and delete states
+- for image fields, use the `image-upload` skill
+
+For sample-data screens:
+- preserve the existing data shape and follow existing service/hook patterns
+- do not present sample data as saved data
+- connect the screen to the API only when the endpoint exists and the task asks for it
+
+If a task needs an endpoint that does not exist, say so. When the task includes backend work, follow `../Regnor-Backend/AGENTS.md`.
 
 ## Accessibility and responsive behavior
 
@@ -135,4 +142,4 @@ When finished, report:
 - behavior implemented
 - validation performed
 - anything skipped or blocked
-- any backend/API dependency that remains unimplemented
+- any endpoint that is still missing, and whether the backend must be restarted

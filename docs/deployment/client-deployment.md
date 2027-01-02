@@ -37,7 +37,7 @@ Use Vite environment variables for environment-specific frontend configuration.
 Example:
 
 ```env
-VITE_API_BASE_URL=http://localhost:7242/api
+VITE_API_BASE_URL=/api
 ```
 
 Access them with:
@@ -47,6 +47,14 @@ const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 ```
 
 Do not commit secrets.
+
+## Uploaded images
+
+The backend saves uploaded images to disk and serves them from `/api/uploads`. On a live server:
+
+1. Set `Uploads__RootPath` to a folder outside the app, so a new release does not delete the images.
+2. Give the backend write access to that folder.
+3. Include the folder in backups, together with the database.
 
 ## Multi-client deployment
 

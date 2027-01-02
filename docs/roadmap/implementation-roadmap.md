@@ -1,5 +1,7 @@
 # Implementation Roadmap
 
+"Done" lists what already works with the API. The other items are still planned or only partly built.
+
 ## Phase 1 — Regnor brand foundation
 
 - remove stale Lumière branding
@@ -16,6 +18,8 @@
 - product variants
 - media handling
 
+Done: SKU, metal and weight details, categories and subcategories, and image upload or links.
+
 ## Phase 3 — Inventory
 
 - stock movement
@@ -30,6 +34,8 @@
 - purchase returns
 - supplier balances/reporting
 
+Done: purchase entry and purchase returns. Neither changes stock.
+
 ## Phase 5 — Orders and customers
 
 - order lifecycle
@@ -37,12 +43,16 @@
 - pricing rules
 - order history and notes
 
+Done on the client site: registration, sign-in, bag and wishlist. The admin order and customer screens still use sample data.
+
 ## Phase 6 — Pricing, reports, notifications
 
 - pricing rules
 - customer-specific pricing
 - sales/stock reports
 - notification templates and triggers
+
+Done: coupons. Reports still use sample data.
 
 ## Phase 7 — Production backend/security
 
@@ -53,4 +63,6 @@
 - deployment/environment configuration
 - backend/data security
 
-The current repository should remain frontend-only until the actual backend contract is available.
+Done: API integration for the catalog, masters, media, coupons, purchasing and the client site.
+
+Not started: API security. Every endpoint is open, so this must be finished before the site goes live.

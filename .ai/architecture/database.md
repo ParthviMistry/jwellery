@@ -1,5 +1,11 @@
-# Database Reference (Future)
+# Database Architecture
 
-The current workspace contains no database project or schema. SQL Server is the planned/reference database, with Entity Framework Core as the intended .NET data-access technology.
+The database is PostgreSQL, accessed only by the backend through Entity Framework Core. The frontend never connects to it.
 
-Do not infer existing tables, migrations, relationships, indexes, or naming conventions from this frontend repository. When database work is brought into scope, inspect the actual backend/database repository and document its established migration and integrity rules there.
+- Entities: `../Regnor-Backend/src/Jewelry.Domain/Entites/`
+- DbContext: `../Regnor-Backend/src/Jewelry.Infrastructure/Data/JewelryDbContext.cs`
+- Migrations: `../Regnor-Backend/src/Jewelry.Infrastructure/PostgreSqlMigrations/`
+
+Uploaded images are files on the backend's disk. The database stores only their path. See `../Regnor-Backend/src/SkillFiles/14-Image-Upload.md`.
+
+See `.ai/database/` for the rules.

@@ -15,7 +15,9 @@ When a browser is available:
 - check narrow and wide layouts
 - check loading/empty/error/validation states when applicable
 
-## Mock CRUD changes
+## CRUD changes
+
+For an API-backed screen, run the backend too, and reload the page to confirm the change was saved.
 
 Verify applicable:
 - create
