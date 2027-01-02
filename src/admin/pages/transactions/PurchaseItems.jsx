@@ -315,14 +315,12 @@ export default function PurchaseItems({
                 <TableHead>Product</TableHead>
                 {["Quantity", "Unit price", "Discount", "Tax", "Total"].map(
                   (name) => (
-                    <TableHead key={name} className="text-right">
+                    <TableHead key={name}>
                       {name}
                     </TableHead>
                   ),
                 )}
-                <TableHead>
-                  <span className="sr-only">Actions</span>
-                </TableHead>
+                <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -345,7 +343,7 @@ export default function PurchaseItems({
                         .join(" · ")}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="tabular-nums">
                     {line.quantity}
                   </TableCell>
                   {[
@@ -354,11 +352,11 @@ export default function PurchaseItems({
                     "taxAmount",
                     "totalAmount",
                   ].map((key) => (
-                    <TableCell key={key} className="text-right tabular-nums">
+                    <TableCell key={key} className="tabular-nums">
                       {toMoney(line[key])}
                     </TableCell>
                   ))}
-                  <TableCell className="whitespace-nowrap text-right">
+                  <TableCell className="whitespace-nowrap">
                     <Button
                       type="button"
                       variant="ghost"

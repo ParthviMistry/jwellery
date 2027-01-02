@@ -28,9 +28,9 @@ const getAverage = ({ orders, revenue }) => (orders ? Math.round(revenue / order
 
 const columns = [
   { id: "month", name: "Month", sortable: false },
-  { id: "orders", name: "Orders", align: "right" },
-  { id: "average", name: "Average order", align: "right", value: getAverage },
-  { id: "revenue", name: "Revenue", align: "right" },
+  { id: "orders", name: "Orders" },
+  { id: "average", name: "Average order", value: getAverage },
+  { id: "revenue", name: "Revenue" },
 ];
 
 export default function ReportsPage() {
@@ -65,27 +65,27 @@ export default function ReportsPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Month</TableHead>
-              <TableHead className="text-right">Orders</TableHead>
-              <TableHead className="text-right">Average order</TableHead>
-              <TableHead className="text-right">Revenue</TableHead>
+              <TableHead>Orders</TableHead>
+              <TableHead>Average order</TableHead>
+              <TableHead>Revenue</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {revenueTrend.map(({ month, orders, revenue }) => (
               <TableRow key={month}>
                 <TableCell className="font-medium">{month}</TableCell>
-                <TableCell className="text-right tabular-nums">{orders}</TableCell>
-                <TableCell className="text-right tabular-nums">{formatCurrency(getAverage({ orders, revenue }))}</TableCell>
-                <TableCell className="text-right font-medium tabular-nums">{formatCurrency(revenue)}</TableCell>
+                <TableCell className="tabular-nums">{orders}</TableCell>
+                <TableCell className="tabular-nums">{formatCurrency(getAverage({ orders, revenue }))}</TableCell>
+                <TableCell className="font-medium tabular-nums">{formatCurrency(revenue)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
           <TableFooter>
             <TableRow>
               <TableCell>Total</TableCell>
-              <TableCell className="text-right tabular-nums">{totalOrders}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatCurrency(totalOrders ? totalRevenue / totalOrders : 0)}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatCurrency(totalRevenue)}</TableCell>
+              <TableCell className="tabular-nums">{totalOrders}</TableCell>
+              <TableCell className="tabular-nums">{formatCurrency(totalOrders ? totalRevenue / totalOrders : 0)}</TableCell>
+              <TableCell className="tabular-nums">{formatCurrency(totalRevenue)}</TableCell>
             </TableRow>
           </TableFooter>
         </Table>

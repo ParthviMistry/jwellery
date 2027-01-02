@@ -80,14 +80,7 @@ const TableCaption = React.forwardRef(({ className, ...props }, ref) => (
 ));
 TableCaption.displayName = "TableCaption";
 
-// Keeps a row's action buttons in view while a wide table scrolls sideways.
-const stickyHeadClass = "sticky right-0 bg-muted text-right";
-const stickyCellClass =
-  "sticky right-0 bg-card text-right transition-colors group-hover/row:bg-muted group-data-[state=selected]/row:bg-gold-soft";
-
 export {
-  stickyHeadClass,
-  stickyCellClass,
   Table,
   TableHeader,
   TableBody,

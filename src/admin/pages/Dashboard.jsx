@@ -128,15 +128,14 @@ function RecentOrdersCard({ orders }) {
             <TableHead>Customer</TableHead>
             <TableHead className="hidden sm:table-cell">Date</TableHead>
             <TableHead className="hidden md:table-cell">Payment</TableHead>
-            <TableHead className="hidden sm:table-cell">Status</TableHead>
-            <TableHead className="text-right">Total</TableHead>
+            <TableHead>Total</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {orders.length === 0 && (
             <TableRow>
               <TableCell
-                colSpan={6}
+                colSpan={5}
                 className="py-10 text-center text-muted-foreground"
               >
                 No orders yet
@@ -155,11 +154,6 @@ function RecentOrdersCard({ orders }) {
               </TableCell>
               <TableCell>
                 {order.customer}
-                <span className="mt-1 block sm:hidden">
-                  <Badge variant={statusStyles[order.status]}>
-                    {order.status}
-                  </Badge>
-                </span>
               </TableCell>
               <TableCell className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">
                 {formatDate(order.date)}
@@ -169,12 +163,7 @@ function RecentOrdersCard({ orders }) {
                   {order.payment}
                 </Badge>
               </TableCell>
-              <TableCell className="hidden sm:table-cell">
-                <Badge variant={statusStyles[order.status]}>
-                  {order.status}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-right font-medium tabular-nums">
+              <TableCell className="font-medium tabular-nums">
                 {formatCurrency(order.total)}
               </TableCell>
             </TableRow>

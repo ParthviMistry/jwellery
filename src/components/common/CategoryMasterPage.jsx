@@ -8,7 +8,6 @@ import { SelectField, SwitchField, TextField, TextareaField } from "@/components
 import ListActions from "@/components/common/ListActions";
 import PageHeader from "@/components/common/PageHeader";
 import ProductThumbnail from "@/components/common/ProductThumbnail";
-import StatusBadge from "@/components/common/StatusBadge";
 import { useTableList } from "@/hooks/useTableList";
 import { validateFields } from "@/lib/form";
 import { cn } from "@/lib/utils";
@@ -132,8 +131,7 @@ export default function CategoryMasterPage({ resource, title, subtitle, fields =
       ...shownFields
         .filter((field) => field !== nameField && !isImageField(field))
         .map((field) => ({ key: field.key, title: field.label })),
-      ...(products ? [{ key: "productCount", title: "Products", align: "right" }] : []),
-      { key: "isActive", title: "Status", value: statusFilter.value, render: (record) => <StatusBadge isActive={record.isActive} /> },
+      ...(products ? [{ key: "productCount", title: "Products" }] : []),
     ],
     filters: [
       ...(resource === "subcategories"

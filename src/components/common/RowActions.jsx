@@ -23,11 +23,11 @@ function ActionButton({ icon: Icon, label, title, action, danger }) {
 // menu: [{ label, icon, to | onSelect, danger, disabled }] fills the "…" button.
 export default function RowActions({ name, view, edit, onDelete, menu = [], children }) {
   return (
-    <div className="flex justify-end gap-0.5">
-      {children}
+    <div className="flex gap-0.5 max-md:justify-end md:-ml-1.5">
       {view && <ActionButton icon={Eye} label={`View ${name}`} title="View" action={view} />}
       {edit && <ActionButton icon={Pencil} label={`Edit ${name}`} title="Edit" action={edit} />}
       {onDelete && <ActionButton icon={Trash2} label={`Delete ${name}`} title="Delete" action={onDelete} danger />}
+      {children}
       {menu.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

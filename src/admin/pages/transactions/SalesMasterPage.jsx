@@ -7,7 +7,6 @@ const columns = [
   { key: "partyName", title: "Customer" },
   { key: "invoiceDate", title: "Date" },
   { key: "items", title: "Items" },
-  { key: "status", title: "Status" },
   { key: "amount", title: "Amount" },
 ];
 

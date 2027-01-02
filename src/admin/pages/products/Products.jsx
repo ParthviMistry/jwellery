@@ -9,7 +9,6 @@ import ListActions from "@/components/common/ListActions";
 import PageHeader from "@/components/common/PageHeader";
 import ProductThumbnail from "@/components/common/ProductThumbnail";
 import StockLevel, { getStockStatus, stockStatuses } from "@/components/common/StockLevel";
-import StatusBadge from "@/components/common/StatusBadge";
 import { useTableList } from "@/hooks/useTableList";
 import { formatCurrency } from "@/lib/utils";
 import { deleteProduct, getApiError, getProducts } from "@/services/purchases";
@@ -37,19 +36,16 @@ const columns = [
   {
     id: "weight",
     name: "Weight",
-    align: "right",
     cellClassName: "whitespace-nowrap",
     render: (product) => (product.weight ? `${product.weight} g` : "—"),
   },
   {
     id: "price",
     name: "Price",
-    align: "right",
     value: getPrice,
     render: (product) => <span className="font-medium">{formatCurrency(getPrice(product))}</span>,
   },
   { id: "stockQuantity", name: "Stock", render: (product) => <StockLevel quantity={product.stockQuantity} /> },
-  { id: "isActive", name: "Status", value: statusFilter.value, render: (product) => <StatusBadge isActive={product.isActive} /> },
 ];
 
 const filters = [

@@ -5,11 +5,10 @@ import TablePager from "@/components/common/TablePager";
 import TableToolbar from "@/components/common/TableToolbar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, stickyCellClass, stickyHeadClass } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getColumnValue } from "@/lib/table";
 import { cn } from "@/lib/utils";
 
-const actionCellClass = "w-px before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-border max-md:before:hidden";
 const mobileCellClass =
   "px-2 max-md:flex max-md:items-center max-md:justify-between max-md:gap-4 max-md:px-0 max-md:py-1 max-md:text-right max-md:first:pl-0 max-md:last:pr-0";
 const mobileLabelClass =
@@ -17,7 +16,7 @@ const mobileLabelClass =
 
 function SortableHead({ column, sort, onSort }) {
   if (column.sortable === false) {
-    return <TableHead className={cn("px-2", column.align === "right" && "text-right", column.headerClassName)}>{column.name}</TableHead>;
+    return <TableHead className={cn("px-2", column.headerClassName)}>{column.name}</TableHead>;
   }
 
   const active = sort?.id === column.id;
@@ -26,14 +25,13 @@ function SortableHead({ column, sort, onSort }) {
   return (
     <TableHead
       aria-sort={active ? (sort.ascending ? "ascending" : "descending") : "none"}
-      className={cn("px-2", column.align === "right" && "text-right", column.headerClassName)}
+      className={cn("px-2", column.headerClassName)}
     >
       <button
         type="button"
         onClick={() => onSort(column.id)}
         className={cn(
           "group/sort inline-flex items-center align-middle gap-1 rounded transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
-          column.align === "right" && "flex-row-reverse",
           active && "text-foreground",
         )}
       >
@@ -163,7 +161,7 @@ export default function DataTable({
               ),
             )}
             {hasActions && (
-              <TableHead className={cn(stickyHeadClass, actionCellClass)}><span className="sr-only">Actions</span></TableHead>
+              <TableHead className="px-2">Actions</TableHead>
             )}
           </TableRow>
         </TableHeader>
@@ -179,7 +177,7 @@ export default function DataTable({
                     key={column.id}
                     data-label={column.name}
                     className={cn(
-                      column.align === "right" && "text-right tabular-nums",
+                      "tabular-nums",
                       primary && "font-medium",
                       mobileCellClass,
                       !primary && !column.image && mobileLabelClass,
@@ -198,10 +196,8 @@ export default function DataTable({
                 <TableCell
                   role="cell"
                   className={cn(
-                    stickyCellClass,
-                    actionCellClass,
-                    "max-md:w-auto max-md:bg-transparent max-md:p-0 max-md:last:pr-0",
-                    hasImage ? "max-md:absolute max-md:right-4 max-md:top-3" : "max-md:static",
+                    "px-2 max-md:p-0 max-md:first:pl-0 max-md:last:pr-0",
+                    hasImage && "max-md:absolute max-md:right-4 max-md:top-3",
                   )}
                 >
                   <RowActions {...getActions(row, index)} />

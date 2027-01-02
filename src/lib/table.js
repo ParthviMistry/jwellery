@@ -2,7 +2,6 @@
 // Optional column settings:
 //   value(row)   plain value used for sorting, searching and export (default: row[id])
 //   render(row)  what the cell shows (default: the value)
-//   align        "right" for numbers
 //   image        narrow picture column with a hidden heading
 //   exportOnly   left out of the table but kept in search and export
 export function normalizeColumns(columns = []) {

@@ -9,14 +9,13 @@ import FormDialog from "@/components/common/FormDialog";
 import { DateField, SelectField, SwitchField, TextField } from "@/components/common/FormField";
 import ListActions from "@/components/common/ListActions";
 import PageHeader from "@/components/common/PageHeader";
-import { Badge } from "@/components/ui/badge";
 import { useTableList } from "@/hooks/useTableList";
 import { bindField, bindSelect, validateFields } from "@/lib/form";
 import { formatDate } from "@/lib/utils";
 import { createCoupon, deleteCoupon, getCoupons, updateCoupon } from "@/services/coupons";
 
 // The server works the status out from the dates and the active switch.
-const statusVariants = { Active: "success", Scheduled: "warning", Paused: "secondary", Expired: "destructive" };
+const statuses = ["Active", "Scheduled", "Paused", "Expired"];
 
 const discountTypes = [
   { value: "Percentage", label: "Percentage" },
@@ -69,27 +68,20 @@ const columns = [
   {
     id: "minOrderAmount",
     name: "Minimum order",
-    align: "right",
     render: (coupon) => (coupon.minOrderAmount ? formatAmount(coupon.minOrderAmount) : "—"),
   },
   {
     id: "usedCount",
     name: "Used",
-    align: "right",
     render: (coupon) => `${coupon.usedCount}${coupon.usageLimit ? ` of ${coupon.usageLimit}` : ""}`,
   },
   { id: "startDate", name: "Valid from", render: (coupon) => formatDay(coupon.startDate) },
   { id: "expiryDate", name: "Valid to", render: (coupon) => formatDay(coupon.expiryDate) },
-  {
-    id: "status",
-    name: "Status",
-    render: (coupon) => <Badge variant={statusVariants[coupon.status]}>{coupon.status}</Badge>,
-  },
 ];
 
 const filters = [
   { id: "type", label: "Type", value: (coupon) => coupon.discountType, options: discountTypes.map(({ value }) => value) },
-  { id: "status", label: "Status", value: (coupon) => coupon.status, options: Object.keys(statusVariants) },
+  { id: "status", label: "Status", value: (coupon) => coupon.status, options: statuses },
 ];
 
 const getFormValues = (coupon) => ({

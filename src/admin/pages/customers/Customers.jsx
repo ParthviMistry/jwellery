@@ -29,11 +29,10 @@ const columns = [
   { id: "email", name: "Email", exportOnly: true },
   { id: "phone", name: "Phone", cellClassName: "whitespace-nowrap" },
   { id: "location", name: "City" },
-  { id: "orders", name: "Orders", align: "right" },
+  { id: "orders", name: "Orders" },
   {
     id: "totalSpent",
     name: "Lifetime value",
-    align: "right",
     render: (customer) => <span className="font-medium">{formatCurrency(customer.totalSpent)}</span>,
   },
   { id: "tier", name: "Tier", render: (customer) => <Badge variant={tierVariants[customer.tier]}>{customer.tier}</Badge> },

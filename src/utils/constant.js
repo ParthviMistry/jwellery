@@ -1,7 +1,6 @@
 import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils";
-import StatusBadge from "@/components/common/StatusBadge";
 
 const getStatus = (record) => (record.isActive ? "Active" : "Inactive");
 
@@ -227,10 +226,10 @@ export const stoneColumns = [
   { id: "stockId", name: "Stock ID" },
   { id: "stoneType", name: "Stone Type" },
   { id: "shapeName", name: "Shape" },
-  { id: "carat", name: "Carat", align: "right" },
+  { id: "carat", name: "Carat" },
   { id: "colorCode", name: "Color" },
   { id: "clarity", name: "Clarity" },
-  { id: "total", name: "Total", align: "right" },
+  { id: "total", name: "Total" },
   {
     id: "media",
     name: "Media",
@@ -272,13 +271,6 @@ export const financialYearColumns = [
     render: (financialYear) =>
       financialYear.endDate ? formatDate(financialYear.endDate) : "—",
   },
-  {
-    id: "isActive",
-    name: "Status",
-    value: getStatus,
-    render: (financialYear) =>
-      React.createElement(StatusBadge, { isActive: financialYear.isActive }),
-  },
 ];
 
 export const adminUserColumns = [
@@ -287,13 +279,6 @@ export const adminUserColumns = [
   { id: "email", name: "Email" },
   { id: "userType", name: "User Type" },
   { id: "phoneNo", name: "Phone" },
-  {
-    id: "isActive",
-    name: "Status",
-    value: getStatus,
-    render: (user) =>
-      React.createElement(StatusBadge, { isActive: user.isActive }),
-  },
   {
     id: "createdAt",
     name: "Created Date",

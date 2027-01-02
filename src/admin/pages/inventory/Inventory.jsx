@@ -10,16 +10,10 @@ import StockLevel, {
   getStockStatus,
   stockStatuses,
 } from "@/components/common/StockLevel";
-import { Badge } from "@/components/ui/badge";
 import { useTableList } from "@/hooks/useTableList";
 import { formatCurrency } from "@/lib/utils";
 import { getApiError, getProducts } from "@/services/purchases";
 
-const stockVariants = {
-  "In stock": "success",
-  "Low stock": "warning",
-  "Out of stock": "destructive",
-};
 const getStatus = (product) => getStockStatus(product.stockQuantity);
 const getValue = (product) =>
   Math.max(0, product.stockQuantity) *
@@ -54,19 +48,8 @@ const columns = [
   {
     id: "stockValue",
     name: "Stock value",
-    align: "right",
     value: getValue,
     render: (product) => formatCurrency(getValue(product)),
-  },
-  {
-    id: "status",
-    name: "Status",
-    value: getStatus,
-    render: (product) => (
-      <Badge variant={stockVariants[getStatus(product)]}>
-        {getStatus(product)}
-      </Badge>
-    ),
   },
 ];
 

@@ -198,7 +198,7 @@ const ComponentPage = () => {
       { id: "name", name: "Product" },
       { id: "sku", name: "SKU" },
       { id: "status", name: "Status" },
-      { id: "stock", name: "Stock", align: "right" },
+      { id: "stock", name: "Stock" },
     ],
     filters: [{ id: "status", label: "Status", value: (row) => row.status }],
   });

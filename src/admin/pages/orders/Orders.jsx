@@ -63,8 +63,7 @@ const columns = [
   },
   { id: "date", name: "Order date", cellClassName: "whitespace-nowrap", render: (order) => formatDate(order.date) },
   { id: "payment", name: "Payment", render: (order) => <Badge variant={statusStyles[order.payment]}>{order.payment}</Badge> },
-  { id: "status", name: "Order status", render: (order) => <Badge variant={statusStyles[order.status]}>{order.status}</Badge> },
-  { id: "total", name: "Total", align: "right", render: (order) => <span className="font-medium">{formatCurrency(order.total)}</span> },
+  { id: "total", name: "Total", render: (order) => <span className="font-medium">{formatCurrency(order.total)}</span> },
 ];
 
 const filters = [

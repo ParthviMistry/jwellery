@@ -7,7 +7,6 @@ import FormDialog from "@/components/common/FormDialog";
 import { DateField, SwitchField, TextField, TextareaField } from "@/components/common/FormField";
 import PageHeader from "@/components/common/PageHeader";
 import DeleteDialog from "@/components/common/DeleteDialog";
-import StatusBadge from "@/components/common/StatusBadge";
 import DataTable from "@/components/common/DataTable";
 
 const getStatus = (row) => (row.isActive ?? true ? "Active" : "Inactive");
@@ -95,17 +94,11 @@ export default function MasterPage({
     setSelectedItem(null);
   }
 
-  // Pages with their own status column get "Active" here to avoid two "Status" headers.
-  const hasStatusColumn = columns.some((column) => column.key === "status");
+  // Pages with their own status filter get "Active" here to avoid two "Status" filters.
+  const hasStatusFilter = filters.some((filter) => filter.label === "Status");
 
   const tableColumns = [
     ...columns,
-    {
-      key: "isActive",
-      title: hasStatusColumn ? "Active" : "Status",
-      value: getStatus,
-      render: (row) => <StatusBadge isActive={row.isActive ?? true} />,
-    },
     {
       key: "createdAt",
       title: "Created Date",
@@ -118,7 +111,7 @@ export default function MasterPage({
     columns: tableColumns,
     filters: [
       ...filters,
-      { id: "status", label: hasStatusColumn ? "Active" : "Status", value: getStatus, options: ["Active", "Inactive"] },
+      { id: "status", label: hasStatusFilter ? "Active" : "Status", value: getStatus, options: ["Active", "Inactive"] },
     ],
     dateOf,
   });

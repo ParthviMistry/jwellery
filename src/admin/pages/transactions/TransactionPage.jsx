@@ -1,17 +1,12 @@
 import React from "react";
 import MasterPage from "@/components/common/MasterPage";
-import { Badge } from "@/components/ui/badge";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
-// Voucher columns share the same date, amount and status formats.
+// Voucher columns share the same date and amount formats.
 const formats = {
   invoiceDate: { render: (row) => (row.invoiceDate ? formatDate(row.invoiceDate) : "—") },
-  amount: { align: "right", render: (row) => formatCurrency(Number(row.amount) || 0), value: (row) => Number(row.amount) || 0 },
-  items: { align: "right" },
-  status: { render: (row) => <Badge variant={statusVariants[row.status] || "secondary"}>{row.status}</Badge> },
+  amount: { render: (row) => formatCurrency(Number(row.amount) || 0), value: (row) => Number(row.amount) || 0 },
 };
-
-const statusVariants = { Approved: "success", Pending: "warning" };
 
 export default function TransactionPage({
   title,

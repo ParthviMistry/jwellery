@@ -28,7 +28,6 @@ import { getBillDay } from "@/utils/purchase";
 const money = (id, name, options) => ({
   id,
   name,
-  align: "right",
   render: (purchase) => formatCurrency(purchase[id]),
   ...options,
 });

@@ -7,7 +7,6 @@ import FormDialog from "@/components/common/FormDialog";
 import { SelectField, SwitchField, TextField } from "@/components/common/FormField";
 import ListActions from "@/components/common/ListActions";
 import PageHeader from "@/components/common/PageHeader";
-import StatusBadge from "@/components/common/StatusBadge";
 import { useTableList } from "@/hooks/useTableList";
 import { bindField, bindSelect } from "@/lib/form";
 import { formatDate } from "@/lib/utils";
@@ -68,12 +67,6 @@ export default function MetalMasterPage({ resource, title, subtitle, fields }) {
           ? { id: key, name: label, value: getTypeName }
           : { id: key, name: label },
       ),
-      {
-        id: "isActive",
-        name: "Status",
-        value: statusFilter.value,
-        render: (record) => <StatusBadge isActive={record.isActive} />,
-      },
       {
         id: "createdAt",
         name: "Created Date",

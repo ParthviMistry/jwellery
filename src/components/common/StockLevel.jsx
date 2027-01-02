@@ -18,7 +18,7 @@ export default function StockLevel({ quantity, className }) {
 
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
-      <span className="min-w-6 text-right font-medium tabular-nums">{quantity}</span>
+      <span className="min-w-6 font-medium tabular-nums">{quantity}</span>
       <span aria-hidden="true" className="h-1.5 w-9 overflow-hidden rounded-full bg-foreground/10">
         <span className={cn("block h-full rounded-full", tone)} style={{ width: `${width}%` }} />
       </span>

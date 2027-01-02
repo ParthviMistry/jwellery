@@ -33,10 +33,9 @@ const columns = [
   {
     id: "totalAmount",
     name: "Total return",
-    align: "right",
     render: (row) => <span className="font-medium">{formatCurrency(row.totalAmount)}</span>,
   },
-  { id: "refundedAmount", name: "Refunded amount", align: "right", render: (row) => formatCurrency(row.refundedAmount) },
+  { id: "refundedAmount", name: "Refunded amount", render: (row) => formatCurrency(row.refundedAmount) },
   { id: "refundMethod", name: "Refund method" },
 ];
 
