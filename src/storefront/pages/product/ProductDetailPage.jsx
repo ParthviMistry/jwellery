@@ -18,8 +18,10 @@ import {
 } from "@/storefront/utils/formatters";
 import { fallbackProducts } from "@/storefront/data/mockData";
 import Footer from "@/storefront/components/Footer";
+import FullScreenGallery from "@/storefront/components/FullScreenGallery";
 import ProductCard from "@/storefront/components/ProductCard";
 import SectionHeading from "@/storefront/components/SectionHeading";
+import ZoomImage from "@/storefront/components/ZoomImage";
 
 function ProductDetail() {
   const { id } = useParams(),
@@ -28,8 +30,10 @@ function ProductDetail() {
       s.products.find((x) => String(x.id) === id) ||
       fallbackProducts.find((x) => String(x.id) === id),
     [qty, setQty] = useState(1),
-    [active, setActive] = useState(0);
+    [active, setActive] = useState(0),
+    [galleryOpen, setGalleryOpen] = useState(false);
   useEffect(() => {
+    setActive(0);
     if (p) s.track(p);
   }, [id]);
   if (!p)
@@ -71,13 +75,18 @@ function ProductDetail() {
               ))}
             </div>
             <div className="detail-main-image">
-              <img
+              <ZoomImage
                 src={images[active] || productImage(p)}
-                onError={(e) => {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = FALLBACK_PRODUCT_IMAGE;
-                }}
                 alt={p.name}
+                onOpen={() => setGalleryOpen(true)}
+              />
+              <FullScreenGallery
+                images={images}
+                name={p.name}
+                open={galleryOpen}
+                index={active}
+                onIndexChange={setActive}
+                onClose={() => setGalleryOpen(false)}
               />
               <span>REGNOR / OBJECTS OF BEAUTY</span>
             </div>

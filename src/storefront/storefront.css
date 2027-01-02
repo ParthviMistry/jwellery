@@ -541,12 +541,6 @@
   width: 100%;
   height: 100%;
 }
-.storefront-shell .product-image > a img {
-  transition: transform 0.5s;
-}
-.storefront-shell .product-card:hover .product-image > a img {
-  transform: scale(1.035);
-}
 .storefront-shell .wish {
   position: absolute;
   right: 13px;
@@ -577,7 +571,7 @@
   font-size: 13px;
   letter-spacing: 0.4px;
   transform: translateY(100%);
-  transition: 0.25s;
+  transition: transform 0.45s cubic-bezier(0.25, 0.6, 0.3, 1);
 }
 .storefront-shell .product-card:hover .quick-add {
   transform: translateY(0);
@@ -983,7 +977,42 @@
   width: 100%;
   height: 100%;
 }
+.storefront-shell .zoom-image {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.storefront-shell .zoom-image img {
+  transition: transform 0.35s cubic-bezier(0.25, 0.6, 0.3, 1);
+  will-change: transform;
+}
+.storefront-shell .zoom-image.zoomed img {
+  transform: scale(2.2);
+}
+.storefront-shell .zoom-image-hint {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 36px;
+  height: 36px;
+  padding: 9px;
+  border-radius: 50%;
+  background: #fbfaf7e8;
+  color: #26231f;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.storefront-shell .zoom-image.zoomed .zoom-image-hint {
+  opacity: 0;
+}
 .storefront-shell .detail-main-image span {
+  pointer-events: none;
   position: absolute;
   bottom: 18px;
   left: 18px;
@@ -2140,40 +2169,22 @@
   height: 100%;
   object-fit: cover;
   transition:
-    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
-    opacity 0.55s ease;
+    transform 0.7s cubic-bezier(0.25, 0.6, 0.3, 1),
+    opacity 0.45s cubic-bezier(0.25, 0.6, 0.3, 1);
+  will-change: transform, opacity;
 }
-.storefront-shell .product-image-primary {
-  opacity: 1;
-}
+/* The second photo fades in over the first, and both zoom together. The fade starts fast,
+   so the two photos are seen on top of each other only briefly. */
 .storefront-shell .product-image-secondary {
   opacity: 0;
-  transform: scale(1.06);
 }
-.storefront-shell .product-card:hover .product-image-primary {
-  transform: scale(1.075);
+.storefront-shell .product-card:hover .product-image-primary,
+.storefront-shell .product-card:hover .product-image-secondary {
+  transform: scale(1.03);
 }
 .storefront-shell .product-card:hover .product-image-secondary {
   opacity: 1;
-  transform: scale(1);
-}
-.storefront-shell .product-image:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    115deg,
-    transparent 25%,
-    #ffffff20 48%,
-    transparent 67%
-  );
-  transform: translateX(-125%);
-  transition: transform 1s ease;
-  z-index: 1;
-}
-.storefront-shell .product-card:hover .product-image:after {
-  transform: translateX(125%);
+  transition-delay: 0s, 0.06s; /* no flicker when the mouse only passes over a card */
 }
 .storefront-shell .wish,
 .storefront-shell .quick-add {
